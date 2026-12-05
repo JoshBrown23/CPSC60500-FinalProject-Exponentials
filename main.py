@@ -110,7 +110,7 @@ def main():
         # ----- K-2 CODE END -----
         
         pygame_widgets.update(events)
-        pygame.display.update()
+        pygame.display.flip()
         clock.tick(60)
 
     pygame.quit()

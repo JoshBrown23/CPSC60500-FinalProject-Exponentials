@@ -3,13 +3,10 @@ import pygame
 def draw_main_menu(screen, font):
     screen.fill((255, 255, 255))
     title_text = font.render("Exploring Exponentials with Eddy", True, (0, 0, 0))
-
     screen.blit(title_text, (200, 50))
     
-    pygame.display.flip()
-    
 class Button:
-    def __init__(self, text, x, y, w, h, font, scale = 1.0):
+    def __init__(self, text, x, y, w, h, font):
         self.text_surface = font.render(text, True, (0,0,0))
         self.rect = pygame.Rect(x, y, w, h)
         self.text_rect = self.text_surface.get_rect(center=self.rect.center)
