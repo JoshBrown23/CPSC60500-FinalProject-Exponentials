@@ -10,7 +10,8 @@ def main():
     pygame.init()
 
     screen = pygame.display.set_mode((800, 640))
-    font = pygame.font.Font(None, 36)
+    title_font = pygame.font.Font(None, 36)
+    button_font = pygame.font.Font(None, 18)
     clock = pygame.time.Clock()
 
     # Simulation state
@@ -29,7 +30,11 @@ def main():
 
     application_state = 0 # 0 = Main Menu, 1 = Grades K-2, 2 = Grades 3-5, 3 = Grades 6-8
 
-    k2_button = Button("Grades K-2", 200, 75, 50, 30, font)
+    # ----- BUTTONS -----
+    gk2_button = Button("Grades K-2", 250, 200, 75, 55, button_font)
+    g35_button = Button("Grades 3-5", 350, 200, 75, 55, button_font)
+    g68_button = Button("Grades 6-8", 450, 200, 75, 55, button_font)
+    exit_button = Button("Exit", 675, 575, 75, 55, button_font)
 
     while running:
 
@@ -57,15 +62,22 @@ def main():
                         current_stack, current_block, box, placed_blocks
                     )
                     play_flag = 1  # Resume simulation after reset
-
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_k:
-                    print("K-2 selected!")
-                    application_state = 1
             
-            if k2_button.is_pressed():
-                print("Button pressed")
+            if gk2_button.is_pressed():
+                print("Grades K-2 Selected!")
                 application_state = 1
+
+            if g35_button.is_pressed():
+                print("Grades 3-5 Selected!")
+                application_state = 2
+
+            if g68_button.is_pressed():
+                print("Grades 6-8 Selected!")
+                application_state = 3
+
+            if exit_button.is_pressed():
+                pygame.quit()
+                sys.exit()
             
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_m:
@@ -76,8 +88,11 @@ def main():
 
         # ----- MAIN MENU CODE START -----
         if application_state == 0:
-            draw_main_menu(screen, font)
-            k2_button.draw(screen)
+            draw_main_menu(screen, title_font)
+            gk2_button.draw(screen, (255, 0, 0))
+            g35_button.draw(screen, (0, 255, 0))
+            g68_button.draw(screen, (0, 0, 255))
+            exit_button.draw(screen, (255, 255, 255))
         # ----- MAIN MENU CODE END -----
 
         # ----- K-2 CODE START-----

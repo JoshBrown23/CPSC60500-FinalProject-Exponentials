@@ -16,8 +16,8 @@ class Button:
 
         self.pressed = False
     
-    def draw(self, screen):
-        pygame.draw.rect(screen, (255,0,0), self.rect)
+    def draw(self, screen, color):
+        pygame.draw.rect(screen, color, self.rect)
         screen.blit(self.text_surface, self.text_rect)
 
     def is_pressed(self):
