@@ -1,35 +1,105 @@
 import pygame
+import pygame_gui
+
+BACKGROUND = (20, 20, 20)
+LINE_COLOR = (230, 230, 230)
+
+MAIN_MENU_THEME = {
+    "button": {
+        "colours": {
+            "normal_bg": "#141414",
+            "hovered_bg": "#2e2e2e",
+            "active_bg": "#3c3c3c",
+            "normal_border": "#e6e6e6",
+            "hovered_border": "#ffffff",
+            "active_border": "#ffffff",
+            "normal_text": "#e6e6e6",
+            "hovered_text": "#ffffff",
+            "active_text": "#ffffff",
+        },
+        "misc": {
+            "shape": "rounded_rectangle",
+            "shape_corner_radius": "18",
+            "border_width": "2",
+        },
+        "font": {
+            "name": "fira_code",
+            "size": 26,
+        },
+    }
+}
 
 def draw_main_menu(screen, font):
-    screen.fill((255, 255, 255))
-    title_text = font.render("Exploring Exponentials with Eddy", True, (0, 0, 0))
-    screen.blit(title_text, (200, 50))
-    
-class Button:
-    def __init__(self, text, x, y, w, h, font):
-        self.text_surface = font.render(text, True, (0,0,0))
-        self.rect = pygame.Rect(x, y, w, h)
-        self.text_rect = self.text_surface.get_rect(center=self.rect.center)
+    screen.fill(BACKGROUND)
 
-        self.pressed = False
-    
-    def draw(self, screen, color):
-        pygame.draw.rect(screen, color, self.rect)
-        screen.blit(self.text_surface, self.text_rect)
+    w, h = screen.get_size()
+    title_text = font.render("Exploring Exponentials with Eddy", True, LINE_COLOR)
+    screen.blit(title_text, title_text.get_rect(center=(w // 2, 60)))
 
-    def is_pressed(self):
-        mouse_pos = pygame.mouse.get_pos()
-        mouse_pressed = pygame.mouse.get_pressed()[0]
+    credit_font = pygame.font.Font(None, 24)
+    credit_text = credit_font.render("Made by: Josh, Mohammed, Zach", True, LINE_COLOR)
+    screen.blit(credit_text, credit_text.get_rect(bottomleft=(60, h - 40)))
 
-        if self.rect.collidepoint(mouse_pos):
-            if mouse_pressed and not self.pressed:
-                self.pressed = True
-                return True
-        
-        if not mouse_pressed:
-            self.pressed = False
-        
-        return False
+    draw_eddy(screen)
+
+def draw_eddy(screen):
+    """Draw Eddy the robot in the top-right area."""
+    c = LINE_COLOR
+    lw = 3
+
+    # Head
+    head = pygame.Rect(665, 130, 45, 45)
+    pygame.draw.rect(screen, c, head, lw, border_radius=8)
+    # Face
+    pygame.draw.circle(screen, c, (680, 148), 3)
+    pygame.draw.circle(screen, c, (695, 148), 3)
+    pygame.draw.rect(screen, c, pygame.Rect(681, 160, 14, 3))
+
+    # Body
+    body = pygame.Rect(650, 180, 75, 80)
+    pygame.draw.rect(screen, c, body, lw, border_radius=14)
+
+    # Left arm (pointing left)
+    pygame.draw.line(screen, c, (650, 220), (605, 220), lw)
+    # Right arm (waving up)
+    pygame.draw.line(screen, c, (725, 205), (750, 160), lw)
+
+    # Legs
+    pygame.draw.line(screen, c, (672, 260), (672, 290), lw)
+    pygame.draw.line(screen, c, (702, 260), (702, 290), lw)
+
+def create_main_menu_buttons(manager):
+    """Create the main menu buttons, positioned by anchors.
+
+    Grade buttons form a centered row; Exit is pinned to the
+    bottom-right corner with a margin.
+    """
+    return {
+        "k2": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((-240, 55), (200, 100)),
+            text="K-2",
+            manager=manager,
+            anchors={"centerx": "centerx", "centery": "centery"},
+        ),
+        "g35": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((0, 55), (200, 100)),
+            text="3-5",
+            manager=manager,
+            anchors={"centerx": "centerx", "centery": "centery"},
+        ),
+        "g68": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((240, 55), (200, 100)),
+            text="6-8",
+            manager=manager,
+            anchors={"centerx": "centerx", "centery": "centery"},
+        ),
+        "exit": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((-95, -90), (75, 70)),
+            text="Exit",
+            manager=manager,
+            anchors={"right": "right", "bottom": "bottom"},
+        ),
+    }
 
 def k2_State_set(application_state):
     application_state = 1
