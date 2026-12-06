@@ -3,9 +3,9 @@ import pygame
 import pygame_gui
 import pygame_widgets
 
-from k2 import update_k2_initial_sim, draw_k2_initial_display, reset_k2_initial_sim
+from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim
 from audio import engine, question_1, question_2, question_3
-from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, MAIN_MENU_THEME
+from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, MAIN_MENU_THEME
 
 def main():
     pygame.init()
@@ -19,8 +19,9 @@ def main():
     # Simulation state
     current_stack = 1
     current_block = 0
+    k = 1
 
-    box = pygame.Rect(65, 455, 3, 3)
+    box = pygame.Rect(0, 0, 3, 3)
 
     placed_blocks = []
 
@@ -31,17 +32,32 @@ def main():
     play_flag = 1  # 1 for play, 0 for pause
 
     application_state = 0 # 0 = Main Menu, 1 = Grades K-2, 2 = Grades 3-5, 3 = Grades 6-8
+    application_substate = 'a' # a = first window, b = second window, c = third window
 
     # ----- BUTTONS -----
     main_menu_buttons = create_main_menu_buttons(manager)
     grade_template_buttons = create_grade_template_buttons(manager)
+    sim_control_buttons = create_sim_control_buttons(manager)
+    k_selector_buttons = create_k_selector_buttons(manager)
 
     for btn in grade_template_buttons.values():
         btn.hide()
+    
+    for btn in sim_control_buttons.values():
+        btn.hide()
+    
+    for btn in k_selector_buttons.values():
+        btn.hide()
 
-    def enter_state(state):
+    def enter_state(state, substate):
         if state == 0:
             for btn in grade_template_buttons.values():
+                btn.hide()
+
+            for btn in sim_control_buttons.values():
+                btn.hide()
+            
+            for btn in k_selector_buttons.values():
                 btn.hide()
 
             for btn in main_menu_buttons.values():
@@ -53,6 +69,15 @@ def main():
 
             for btn in grade_template_buttons.values():
                 btn.show()
+            
+            for btn in sim_control_buttons.values():
+                btn.show()
+            if substate == 'b':
+                for btn in k_selector_buttons.values():
+                    btn.show()
+            else:
+                for btn in k_selector_buttons.values():
+                    btn.hide()
 
         elif state == 2:
             for btn in main_menu_buttons.values():
@@ -87,42 +112,107 @@ def main():
                 if event.ui_element == main_menu_buttons["k2"]:
                     print("Grades K-2 Selected!")
                     application_state = 1
-                    enter_state(application_state)
+                    enter_state(application_state, application_substate)
                 elif event.ui_element == main_menu_buttons["g35"]:
                     print("Grades 3-5 Selected!")
                     application_state = 2
-                    enter_state(application_state)
+                    enter_state(application_state, application_substate)
                 elif event.ui_element == main_menu_buttons["g68"]:
                     print("Grades 6-8 Selected!")
                     application_state = 3
-                    enter_state(application_state)
+                    enter_state(application_state, application_substate)
                 elif event.ui_element == main_menu_buttons["exit"]:
                     pygame.quit()
                     sys.exit()
                 elif event.ui_element == grade_template_buttons["home"]:
                     application_state = 0
-                    enter_state(application_state)
+                    enter_state(application_state, application_substate)
 
                 elif event.ui_element == grade_template_buttons["next"]:
-                    print("next sim")
+                    if application_state == 1:
+                        application_substate = 'b'
+                        enter_state(application_state, application_substate)
 
-            # SIMULATION PAUSE/PLAY
-            if event.type == pygame.MOUSEBUTTONDOWN and application_state == 1:
-                play_flag = 1 - play_flag  # Toggle play/pause
-                if play_flag == 1:
-                    print("Simulation unpaused!")
-                else:
-                    print("Simulation paused!")
-
-            # SIMULATION RESET
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_SPACE:
+                
+                elif event.ui_element == sim_control_buttons["play_pause"]:
+                    play_flag = 1 - play_flag
+                    if play_flag == 1:
+                        print("Simulation unpaused!")
+                    else:
+                        print("Simulation paused!")
+                
+                elif event.ui_element == sim_control_buttons["reset"]:
                     print("Simulation reset!")
-                    current_stack, current_block, box, placed_blocks = reset_k2_initial_sim(
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
                         current_stack, current_block, box, placed_blocks
                     )
                     play_flag = 1  # Resume simulation after reset
+                
+                elif event.ui_element == k_selector_buttons["1"]:
+                    print("K = 1")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 1
+                
+                elif event.ui_element == k_selector_buttons["2"]:
+                    print("K = 2")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 2
 
+                elif event.ui_element == k_selector_buttons["3"]:
+                    print("K = 3")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 3
+
+                elif event.ui_element == k_selector_buttons["4"]:
+                    print("K = 4")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 4
+
+                elif event.ui_element == k_selector_buttons["5"]:
+                    print("K = 5")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 5
+
+                elif event.ui_element == k_selector_buttons["6"]:
+                    print("K = 6")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 6
+
+                elif event.ui_element == k_selector_buttons["7"]:
+                    print("K = 7")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 7
+
+                elif event.ui_element == k_selector_buttons["8"]:
+                    print("K = 8")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 8
+
+                elif event.ui_element == k_selector_buttons["9"]:
+                    print("K = 9")
+                    current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                        current_stack, current_block, box, placed_blocks
+                    )
+                    k = 9
+
+            # SIMULATION RESET
+            if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_m:
                     print("Main Menu")
                     application_state = 0
@@ -143,15 +233,21 @@ def main():
             draw_grade_template(screen, title_font)
             manager.draw_ui(screen)
             
+            if application_substate == 'a':
+                #Advance simulation every 100ms
+                if current_time - last_move_time >= move_delay:
+                    current_stack, current_block, placed_blocks, last_move_time = update_k2_initial_sim(
+                        current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag
+                        )
+            elif application_substate == 'b':
+                #Advance simulation every 100ms
+                if current_time - last_move_time >= move_delay:
+                    current_stack, current_block, placed_blocks, last_move_time = update_k2_linear_sim(
+                        current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag, k
+                        )
 
-            # Advance simulation every 100ms
-            # if current_time - last_move_time >= move_delay:
-            #     current_stack, current_block, placed_blocks, last_move_time = update_k2_initial_sim(
-            #         current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag
-            #         )
-
-            # # DRAW
-            # draw_k2_initial_display(screen, box, placed_blocks)
+            # DRAW
+            draw_k2_display(screen, box, placed_blocks)
         # -------------------------
 
 
