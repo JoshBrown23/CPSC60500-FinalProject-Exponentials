@@ -109,7 +109,7 @@ def draw_grade_template(screen, font):
     w, h = screen.get_size()
     graph_section = pygame.Rect(100, 25, 600, 400)
     pygame.draw.rect(screen, c, graph_section, lw, border_radius=8)
-    question_section = pygame.Rect(100, 425, 600, 200)
+    question_section = pygame.Rect(100, 430, 600, 200)
     pygame.draw.rect(screen, c, question_section, lw, border_radius=8)
 
 
@@ -117,16 +117,22 @@ def draw_grade_template(screen, font):
 def create_grade_template_buttons(manager):
     return {
         "home": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((25, 100), (60, 50)),
+            relative_rect=pygame.Rect((-75, 580), (60, 50)),
             text="Home",
             manager=manager,
-            anchors={"left": "left", "top": "top"}
+            anchors={"right": "right", "top": "top"}
         ),
         "next": pygame_gui.elements.UIButton(
             relative_rect=pygame.Rect((-75, 100), (60, 50)),
             text="Next",
             manager=manager,
             anchors={"right": "right", "top": "top"}
+        ),
+        "back": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((25, 100), (60, 50)),
+            text="Back",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
         )
     }
 

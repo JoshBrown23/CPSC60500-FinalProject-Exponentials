@@ -32,7 +32,7 @@ def main():
     play_flag = 1  # 1 for play, 0 for pause
 
     application_state = 0 # 0 = Main Menu, 1 = Grades K-2, 2 = Grades 3-5, 3 = Grades 6-8
-    application_substate = 'a' # a = first window, b = second window, c = third window
+    application_substate = 0 # 0 = first window, 1 = second window, 2 = third window
 
     # ----- BUTTONS -----
     main_menu_buttons = create_main_menu_buttons(manager)
@@ -72,7 +72,8 @@ def main():
             
             for btn in sim_control_buttons.values():
                 btn.show()
-            if substate == 'b':
+            if substate == 2:
+                grade_template_buttons["next"].hide()
                 for btn in k_selector_buttons.values():
                     btn.show()
             else:
@@ -107,11 +108,12 @@ def main():
                 pygame.quit()
                 sys.exit()
 
-            # MAIN MENU BUTTONS
             if event.type == pygame_gui.UI_BUTTON_PRESSED:
+                # ----- MAIN MENU BUTTONS -----
                 if event.ui_element == main_menu_buttons["k2"]:
                     print("Grades K-2 Selected!")
                     application_state = 1
+                    application_substate = 1
                     enter_state(application_state, application_substate)
                 elif event.ui_element == main_menu_buttons["g35"]:
                     print("Grades 3-5 Selected!")
@@ -124,16 +126,29 @@ def main():
                 elif event.ui_element == main_menu_buttons["exit"]:
                     pygame.quit()
                     sys.exit()
+                
+                # ----- NAVIGATION BUTTONS -----
                 elif event.ui_element == grade_template_buttons["home"]:
                     application_state = 0
+                    application_substate = 0
                     enter_state(application_state, application_substate)
 
                 elif event.ui_element == grade_template_buttons["next"]:
-                    if application_state == 1:
-                        application_substate = 'b'
+                    application_substate += 1
+                    print(application_substate)
+                    enter_state(application_state, application_substate)
+                
+                elif event.ui_element == grade_template_buttons["back"]:
+                    application_substate -= 1
+                    print(application_substate)
+                    if application_substate <= 0:
+                        application_state = 0
+                        application_substate = 0
+                        enter_state(application_state, application_substate)
+                    else:
                         enter_state(application_state, application_substate)
 
-                
+                # ----- SIMULATION CONTROL BUTTONS -----
                 elif event.ui_element == sim_control_buttons["play_pause"]:
                     play_flag = 1 - play_flag
                     if play_flag == 1:
@@ -148,6 +163,7 @@ def main():
                     )
                     play_flag = 1  # Resume simulation after reset
                 
+                # ----- K SELECTOR BUTTONS -----
                 elif event.ui_element == k_selector_buttons["1"]:
                     print("K = 1")
                     current_stack, current_block, box, placed_blocks = reset_k2_sim(
@@ -211,13 +227,6 @@ def main():
                     )
                     k = 9
 
-            # SIMULATION RESET
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_m:
-                    print("Main Menu")
-                    application_state = 0
-                    enter_state(application_state)
-
         manager.update(time_delta)
 
         current_time = pygame.time.get_ticks()
@@ -233,13 +242,13 @@ def main():
             draw_grade_template(screen, title_font)
             manager.draw_ui(screen)
             
-            if application_substate == 'a':
+            if application_substate == 1:
                 #Advance simulation every 100ms
                 if current_time - last_move_time >= move_delay:
                     current_stack, current_block, placed_blocks, last_move_time = update_k2_initial_sim(
                         current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag
                         )
-            elif application_substate == 'b':
+            elif application_substate == 2:
                 #Advance simulation every 100ms
                 if current_time - last_move_time >= move_delay:
                     current_stack, current_block, placed_blocks, last_move_time = update_k2_linear_sim(
