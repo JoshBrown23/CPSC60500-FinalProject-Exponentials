@@ -29,7 +29,6 @@ def update_k2_initial_sim(current_stack, current_block, box, placed_blocks, last
     return current_stack, current_block, placed_blocks, last_move_time
 
 def draw_k2_initial_display(screen, box, placed_blocks):
-    screen.fill((255, 255, 255))
 
     floor = pygame.Rect(0, 460, 640, 5)
     wall = pygame.Rect(40, 0, 5, 480)

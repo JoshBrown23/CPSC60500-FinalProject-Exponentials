@@ -5,7 +5,7 @@ import pygame_widgets
 
 from k2 import update_k2_initial_sim, draw_k2_initial_display, reset_k2_initial_sim
 from audio import engine, question_1, question_2, question_3
-from visual import draw_main_menu, create_main_menu_buttons, MAIN_MENU_THEME
+from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, MAIN_MENU_THEME
 
 def main():
     pygame.init()
@@ -33,11 +33,41 @@ def main():
     application_state = 0 # 0 = Main Menu, 1 = Grades K-2, 2 = Grades 3-5, 3 = Grades 6-8
 
     # ----- BUTTONS -----
-    buttons = create_main_menu_buttons(manager)
+    main_menu_buttons = create_main_menu_buttons(manager)
+    grade_template_buttons = create_grade_template_buttons(manager)
+
+    for btn in grade_template_buttons.values():
+        btn.hide()
 
     def enter_state(state):
-        for btn in buttons.values():
-            btn.show() if state == 0 else btn.hide()
+        if state == 0:
+            for btn in grade_template_buttons.values():
+                btn.hide()
+
+            for btn in main_menu_buttons.values():
+                btn.show()
+        
+        elif state == 1:
+            for btn in main_menu_buttons.values():
+                btn.hide()
+
+            for btn in grade_template_buttons.values():
+                btn.show()
+
+        elif state == 2:
+            for btn in main_menu_buttons.values():
+                btn.hide()
+
+            for btn in grade_template_buttons.values():
+                btn.show()
+
+        elif state == 3:
+            for btn in main_menu_buttons.values():
+                btn.hide()
+
+            for btn in grade_template_buttons.values():
+                btn.show()
+
 
     while running:
         time_delta = clock.tick(60) / 1000.0
@@ -54,21 +84,27 @@ def main():
 
             # MAIN MENU BUTTONS
             if event.type == pygame_gui.UI_BUTTON_PRESSED:
-                if event.ui_element == buttons["k2"]:
+                if event.ui_element == main_menu_buttons["k2"]:
                     print("Grades K-2 Selected!")
                     application_state = 1
                     enter_state(application_state)
-                elif event.ui_element == buttons["g35"]:
+                elif event.ui_element == main_menu_buttons["g35"]:
                     print("Grades 3-5 Selected!")
                     application_state = 2
                     enter_state(application_state)
-                elif event.ui_element == buttons["g68"]:
+                elif event.ui_element == main_menu_buttons["g68"]:
                     print("Grades 6-8 Selected!")
                     application_state = 3
                     enter_state(application_state)
-                elif event.ui_element == buttons["exit"]:
+                elif event.ui_element == main_menu_buttons["exit"]:
                     pygame.quit()
                     sys.exit()
+                elif event.ui_element == grade_template_buttons["home"]:
+                    application_state = 0
+                    enter_state(application_state)
+
+                elif event.ui_element == grade_template_buttons["next"]:
+                    print("next sim")
 
             # SIMULATION PAUSE/PLAY
             if event.type == pygame.MOUSEBUTTONDOWN and application_state == 1:
@@ -104,17 +140,33 @@ def main():
 
         # ----- K-2 CODE START-----
         elif application_state == 1:
+            draw_grade_template(screen, title_font)
+            manager.draw_ui(screen)
+            
 
             # Advance simulation every 100ms
-            if current_time - last_move_time >= move_delay:
-                current_stack, current_block, placed_blocks, last_move_time = update_k2_initial_sim(
-                    current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag
-                    )
+            # if current_time - last_move_time >= move_delay:
+            #     current_stack, current_block, placed_blocks, last_move_time = update_k2_initial_sim(
+            #         current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag
+            #         )
 
-            # DRAW
-            draw_k2_initial_display(screen, box, placed_blocks)
+            # # DRAW
+            # draw_k2_initial_display(screen, box, placed_blocks)
+        # -------------------------
 
-        # ----- K-2 CODE END -----
+
+        # ----- 3-5 CODE -----
+        elif application_state == 2:
+            draw_grade_template(screen, title_font)
+            manager.draw_ui(screen)
+        # --------------------
+
+
+        # ----- 6-8 CODE START -----
+        elif application_state == 3:
+            draw_grade_template(screen, title_font)
+            manager.draw_ui(screen)
+        # --------------------------
 
         pygame_widgets.update(events)
         pygame.display.flip()

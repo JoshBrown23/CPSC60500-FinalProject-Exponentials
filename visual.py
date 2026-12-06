@@ -101,8 +101,31 @@ def create_main_menu_buttons(manager):
         ),
     }
 
-def k2_State_set(application_state):
-    application_state = 1
-    return application_state
+def draw_grade_template(screen, font):
+    screen.fill(BACKGROUND)
+    lw = 3
+    c = LINE_COLOR
 
-def say_hello(): print("Button pressed")
+    w, h = screen.get_size()
+    graph_section = pygame.Rect(100, 25, 600, 400)
+    pygame.draw.rect(screen, c, graph_section, lw, border_radius=8)
+    question_section = pygame.Rect(100, 425, 600, 200)
+    pygame.draw.rect(screen, c, question_section, lw, border_radius=8)
+
+
+
+def create_grade_template_buttons(manager):
+    return {
+        "home": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((25, 100), (60, 50)),
+            text="Home",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "next": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((-75, 100), (60, 50)),
+            text="Next",
+            manager=manager,
+            anchors={"right": "right", "top": "top"}
+        )
+    }
