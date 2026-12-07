@@ -1,6 +1,7 @@
 import pygame
-
-LINE_COLOR = (230, 230, 230)
+from audio import get_audio_question, create_speech_engine
+from visual import BACKGROUND, LINE_COLOR
+import threading
 
 def update_k2_initial_sim(current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag):
     if current_stack <= 10 and play_flag == 1:
@@ -57,7 +58,7 @@ def update_k2_linear_sim(current_stack, current_block, box, placed_blocks, last_
     last_move_time = current_time
     return current_stack, current_block, placed_blocks, last_move_time
 
-def draw_k2_display(screen, box, placed_blocks):
+def draw_k2_display(screen, box, placed_blocks, application_substate, question_number, selected_answer_flag, correct_answer):
 
     floor = pygame.Rect(125, 400, 165, 5)
     wall = pygame.Rect(125, 30, 5, 370)
@@ -69,8 +70,14 @@ def draw_k2_display(screen, box, placed_blocks):
 
     for block in placed_blocks:
         pygame.draw.rect(screen, (255, 0, 0), block)
+    
+    if application_substate == 3:
+        display_k2_question(screen, question_number)
 
-    pygame.display.flip()
+        if selected_answer_flag == 1:
+            display_k2_answer_response(screen, correct_answer)
+
+    
 
 def reset_k2_sim(current_stack, current_block, box, placed_blocks):
     current_stack = 1
@@ -93,3 +100,50 @@ def display_stack_height(screen):
         text = font.render(str(i * 5), True, LINE_COLOR)
         screen.blit(text, (110, 390 - (i * 20)))
     return True
+
+# def read_k2_question(question):
+#     engine = create_speech_engine()
+#     engine.say(question)
+#     threading.Thread(target=engine.runAndWait).start()
+
+def display_k2_question(screen, question_number):
+    font = pygame.font.Font(None, 15)
+    question = get_audio_question(question_number)
+    text_surface = font.render(str(question), True, LINE_COLOR)
+    rect = pygame.Rect(125, 455, 250, 150)
+    text_rect = text_surface.get_rect(center=rect.center)
+    pygame.draw.rect(screen, BACKGROUND, rect)
+    screen.blit(text_surface, text_rect)
+
+    #read_k2_question(question)
+
+def get_k2_question_answers(question_number, k):
+    # i = 2 will always have the correct answer (answer 3)
+    answers = []
+    if question_number == 0:
+        answers =["Same", "No", "Yes", ""]
+        return answers
+    
+    elif question_number == 1:
+        nums = [(k*11)-1, (k*11)+2 , k * 11, (k*11)+3]
+        for x in nums:
+            answers.append(str(x))
+        return answers
+
+    elif question_number == 2:
+        answers = ["Smaller", "Same", "Bigger", ""]
+        return answers
+
+def display_k2_answer_response(screen, correct_answer):
+    font = pygame.font.Font(None, 15)
+    
+    if correct_answer:
+        text_surface = font.render("Correct, great work!", True, LINE_COLOR)
+    
+    else:
+        text_surface = font.render("Not quite, try again", True, LINE_COLOR)
+
+    rect = pygame.Rect(125, 550, 250, 50)
+    text_rect = text_surface.get_rect(center=rect.center)
+    pygame.draw.rect(screen, BACKGROUND, rect)
+    screen.blit(text_surface, text_rect)

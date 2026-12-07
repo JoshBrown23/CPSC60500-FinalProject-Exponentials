@@ -2,10 +2,11 @@ import sys
 import pygame
 import pygame_gui
 import pygame_widgets
+import threading
+import random
 
-from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim
-from audio import engine, question_1, question_2, question_3
-from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, MAIN_MENU_THEME
+from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, get_k2_question_answers
+from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 
 def main():
     pygame.init()
@@ -19,17 +20,22 @@ def main():
     # Simulation state
     current_stack = 1
     current_block = 0
+    question_number = 0
     k = 1
 
     box = pygame.Rect(0, 0, 3, 3)
 
     placed_blocks = []
+    answers = []
 
     running = True
+    correct_answer = True
 
     last_move_time = 0
     move_delay = 100  # milliseconds
+
     play_flag = 1  # 1 for play, 0 for pause
+    answer_selected_flag = 0 # 1 if answer has been selected, 0 if answer has not been selected
 
     application_state = 0 # 0 = Main Menu, 1 = Grades K-2, 2 = Grades 3-5, 3 = Grades 6-8
     application_substate = 0 # 0 = first window, 1 = second window, 2 = third window
@@ -39,7 +45,9 @@ def main():
     grade_template_buttons = create_grade_template_buttons(manager)
     sim_control_buttons = create_sim_control_buttons(manager)
     k_selector_buttons = create_k_selector_buttons(manager)
+    question_answer_buttons = create_question_answer_buttons(manager)
 
+    # HIDE NON-MENU BUTTONS ON START-UP
     for btn in grade_template_buttons.values():
         btn.hide()
     
@@ -49,48 +57,71 @@ def main():
     for btn in k_selector_buttons.values():
         btn.hide()
 
+    for btn in question_answer_buttons.values():
+        btn.hide()
+
+    # HIDE/SHOW BUTTONS DEPENDING ON CURRENT STATE/SUBSTATE
     def enter_state(state, substate):
+        # HIDE EVERYTHING FIRST FOR CLEAN SLATE
+        for btn in main_menu_buttons.values():
+            btn.hide()
+
+        for btn in grade_template_buttons.values():
+            btn.hide()
+
+        for btn in sim_control_buttons.values():
+            btn.hide()
+
+        for btn in k_selector_buttons.values():
+            btn.hide()
+
+        for btn in question_answer_buttons.values():
+            btn.hide()
+
+        # IF MOVING TO MAIN-MENU:
         if state == 0:
-            for btn in grade_template_buttons.values():
-                btn.hide()
-
-            for btn in sim_control_buttons.values():
-                btn.hide()
-            
-            for btn in k_selector_buttons.values():
-                btn.hide()
-
             for btn in main_menu_buttons.values():
                 btn.show()
         
+        # IF MOVING TO K-2:
         elif state == 1:
-            for btn in main_menu_buttons.values():
-                btn.hide()
-
-            for btn in grade_template_buttons.values():
-                btn.show()
+            if substate == 1:
+                for btn in grade_template_buttons.values():
+                    btn.show()
             
-            for btn in sim_control_buttons.values():
-                btn.show()
+                for btn in sim_control_buttons.values():
+                    btn.show()
+
             if substate == 2:
-                grade_template_buttons["next"].hide()
+                for btn in grade_template_buttons.values():
+                    btn.show()
+
+                for btn in sim_control_buttons.values():
+                    btn.show()
+
                 for btn in k_selector_buttons.values():
                     btn.show()
-            else:
-                for btn in k_selector_buttons.values():
-                    btn.hide()
+            
+            if substate == 3:
 
+                for btn in grade_template_buttons.values():
+                    btn.show()
+
+                for btn in sim_control_buttons.values():
+                    btn.show()
+
+                for btn in question_answer_buttons.values():
+                    btn.show()
+
+                grade_template_buttons["next"].hide()
+
+        # IF MOVING TO 3-5:
         elif state == 2:
-            for btn in main_menu_buttons.values():
-                btn.hide()
-
             for btn in grade_template_buttons.values():
                 btn.show()
 
+        # IF MOVING TO 6-8:
         elif state == 3:
-            for btn in main_menu_buttons.values():
-                btn.hide()
-
             for btn in grade_template_buttons.values():
                 btn.show()
 
@@ -137,6 +168,16 @@ def main():
                     application_substate += 1
                     print(application_substate)
                     enter_state(application_state, application_substate)
+
+                    if application_state == 1:
+                        current_stack, current_block, box, placed_blocks = reset_k2_sim(
+                            current_stack, current_block, box, placed_blocks
+                        )
+                        if application_substate == 3:
+                            k = random.randint(1,9)
+                            question_number = random.randint(0,2)
+                            answers = get_k2_question_answers(question_number, k)
+                            update_question_answer_text(question_answer_buttons, answers)
                 
                 elif event.ui_element == grade_template_buttons["back"]:
                     application_substate -= 1
@@ -162,6 +203,15 @@ def main():
                         current_stack, current_block, box, placed_blocks
                     )
                     play_flag = 1  # Resume simulation after reset
+                    correct_answer = True
+                    answer_selected_flag = 0
+
+                    if application_state == 1 and application_substate == 3:
+                        k = random.randint(1,9)
+                        question_number = random.randint(0,2)
+                        answers = get_k2_question_answers(question_number, k)
+                        reset_question_answer_buttons(question_answer_buttons)
+                        update_question_answer_text(question_answer_buttons, answers)
                 
                 # ----- K SELECTOR BUTTONS -----
                 elif event.ui_element == k_selector_buttons["1"]:
@@ -226,6 +276,38 @@ def main():
                         current_stack, current_block, box, placed_blocks
                     )
                     k = 9
+                
+                # ----- QUESTION/ANSWER BUTTONS -----
+                elif event.ui_element == question_answer_buttons["answer1"]:
+                    print("Answer 1 selected!")
+                    print("Wrong answer...")
+                    answer_selected_flag = 1
+                    correct_answer = False
+                    lock_question_answer_buttons(question_answer_buttons)
+
+                elif event.ui_element == question_answer_buttons["answer2"]:
+                    print("Answer 2 selected!")
+                    print("Wrong answer...")
+                    answer_selected_flag = 1
+                    correct_answer = False
+                    lock_question_answer_buttons(question_answer_buttons)
+
+                elif event.ui_element == question_answer_buttons["answer3"]:
+                    print("Answer 3 selected!")
+                    print("Correct!")
+                    answer_selected_flag = 1
+                    correct_answer = True
+                    lock_question_answer_buttons(question_answer_buttons)
+
+                elif event.ui_element == question_answer_buttons["answer4"]:
+                    print("Answer 4 selected!")
+                    if question_answer_buttons["answer4"].text == "":
+                        print("No answer selected...")
+                    else:
+                        print("Wrong answer...")
+                        answer_selected_flag = 1
+                        correct_answer = False
+                        lock_question_answer_buttons(question_answer_buttons)
 
         manager.update(time_delta)
 
@@ -240,7 +322,6 @@ def main():
         # ----- K-2 CODE START-----
         elif application_state == 1:
             draw_grade_template(screen, title_font)
-            manager.draw_ui(screen)
             
             if application_substate == 1:
                 #Advance simulation every 100ms
@@ -254,9 +335,17 @@ def main():
                     current_stack, current_block, placed_blocks, last_move_time = update_k2_linear_sim(
                         current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag, k
                         )
+            
+            elif application_substate == 3:
+                #Advance simulation every 100ms
+                if current_time - last_move_time >= move_delay:
+                    current_stack, current_block, placed_blocks, last_move_time = update_k2_linear_sim(
+                        current_stack, current_block, box, placed_blocks, last_move_time, move_delay, current_time, play_flag, k
+                        )
 
             # DRAW
-            draw_k2_display(screen, box, placed_blocks)
+            draw_k2_display(screen, box, placed_blocks, application_substate, question_number, answer_selected_flag, correct_answer)
+            manager.draw_ui(screen)
         # -------------------------
 
 

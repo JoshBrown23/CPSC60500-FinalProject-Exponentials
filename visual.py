@@ -16,6 +16,9 @@ MAIN_MENU_THEME = {
             "normal_text": "#e6e6e6",
             "hovered_text": "#ffffff",
             "active_text": "#ffffff",
+            "disabled_text": "#000000",
+            "disabled_border": "#ffffff",
+            
         },
         "misc": {
             "shape": "rounded_rectangle",
@@ -209,3 +212,57 @@ def create_k_selector_buttons(manager):
             anchors={"left": "left", "top": "top"}
         )
     }
+
+def create_question_answer_buttons(manager):
+    return {
+        "answer1": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((400, 450),(100, 60)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "answer2": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((550, 450),(100, 60)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "answer3": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((400, 550),(100, 60)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "answer4": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((550, 550),(100, 60)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+    }
+
+def update_question_answer_text(question_answer_buttons, answers):
+    question_answer_buttons["answer1"].set_text(str(answers[0]))
+    question_answer_buttons["answer2"].set_text(str(answers[1]))
+    question_answer_buttons["answer3"].set_text(str(answers[2]))
+    question_answer_buttons["answer4"].set_text(str(answers[3]))
+
+def lock_question_answer_buttons(question_answer_buttons):
+    question_answer_buttons["answer1"].colours["disabled_bg"]=pygame.Color("#ff0000")
+    question_answer_buttons["answer2"].colours["disabled_bg"]=pygame.Color("#ff0000")
+    question_answer_buttons["answer3"].colours["disabled_bg"]=pygame.Color("#008000")
+    question_answer_buttons["answer4"].colours["disabled_bg"]=pygame.Color("#ff0000")
+
+    question_answer_buttons["answer1"].rebuild()
+    question_answer_buttons["answer2"].rebuild()
+    question_answer_buttons["answer3"].rebuild()
+    question_answer_buttons["answer4"].rebuild()
+
+    # Disable buttons so user can't select a second answer
+    for btn in question_answer_buttons.values():
+        btn.disable()
+
+def reset_question_answer_buttons(question_answer_buttons):
+    # Enable buttons so user can select an answer
+    for btn in question_answer_buttons.values():
+        btn.enable()
