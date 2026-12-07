@@ -101,11 +101,6 @@ def display_stack_height(screen):
         screen.blit(text, (110, 390 - (i * 20)))
     return True
 
-# def read_k2_question(question):
-#     engine = create_speech_engine()
-#     engine.say(question)
-#     threading.Thread(target=engine.runAndWait).start()
-
 def display_k2_question(screen, question_number):
     font = pygame.font.Font(None, 15)
     question = get_audio_question(question_number)
@@ -115,7 +110,11 @@ def display_k2_question(screen, question_number):
     pygame.draw.rect(screen, BACKGROUND, rect)
     screen.blit(text_surface, text_rect)
 
-    #read_k2_question(question)
+def read_k2_question(question_number):
+    engine = create_speech_engine()
+    question = get_audio_question(question_number)
+    engine.say(question)
+    engine.runAndWait()
 
 def get_k2_question_answers(question_number, k):
     # i = 2 will always have the correct answer (answer 3)

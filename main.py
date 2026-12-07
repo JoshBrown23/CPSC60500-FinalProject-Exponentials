@@ -5,7 +5,7 @@ import pygame_widgets
 import threading
 import random
 
-from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, get_k2_question_answers
+from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, read_k2_question, get_k2_question_answers
 from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 
 def main():
@@ -36,6 +36,7 @@ def main():
 
     play_flag = 1  # 1 for play, 0 for pause
     answer_selected_flag = 0 # 1 if answer has been selected, 0 if answer has not been selected
+    question_needs_reading = False
 
     application_state = 0 # 0 = Main Menu, 1 = Grades K-2, 2 = Grades 3-5, 3 = Grades 6-8
     application_substate = 0 # 0 = first window, 1 = second window, 2 = third window
@@ -178,6 +179,7 @@ def main():
                             question_number = random.randint(0,2)
                             answers = get_k2_question_answers(question_number, k)
                             update_question_answer_text(question_answer_buttons, answers)
+                            question_needs_reading = True
                 
                 elif event.ui_element == grade_template_buttons["back"]:
                     application_substate -= 1
@@ -212,6 +214,7 @@ def main():
                         answers = get_k2_question_answers(question_number, k)
                         reset_question_answer_buttons(question_answer_buttons)
                         update_question_answer_text(question_answer_buttons, answers)
+                        question_needs_reading = True
                 
                 # ----- K SELECTOR BUTTONS -----
                 elif event.ui_element == k_selector_buttons["1"]:
@@ -337,6 +340,10 @@ def main():
                         )
             
             elif application_substate == 3:
+                if question_needs_reading:
+                    question_needs_reading = False
+                    threading.Thread(target=read_k2_question, args=(question_number,), daemon=True).start()
+
                 #Advance simulation every 100ms
                 if current_time - last_move_time >= move_delay:
                     current_stack, current_block, placed_blocks, last_move_time = update_k2_linear_sim(
