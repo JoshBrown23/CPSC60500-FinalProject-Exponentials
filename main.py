@@ -1,4 +1,4 @@
-import sys
+import os, sys
 import pygame
 import pygame_gui
 import pygame_widgets
@@ -34,7 +34,15 @@ def main():
     g35_quiz = None # current question on the final 3-5 screen, generated on first visit
 
     box = pygame.Rect(0, 0, 3, 3)
-    robot = pygame.image.load("robot.png").convert_alpha()
+
+    def resource_path(relative_path):
+        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+            base_path = sys._MEIPASS
+        else:
+            base_path = os.path.abspath(".")
+        return os.path.join(base_path, relative_path)
+
+    robot = pygame.image.load(resource_path("robot.png")).convert_alpha()
 
 
     placed_blocks = []
