@@ -69,16 +69,17 @@ def draw_k2_display(screen, box, robot, placed_blocks, application_substate, que
     display_stack_numbers(screen)
     display_robot_eddy(screen, robot, current_stack)
     display_k2_title(screen, application_substate)
+    display_k2_instructions(screen, application_substate)
 
     for block in placed_blocks:
         pygame.draw.rect(screen, (255, 0, 0), block)
-    
+
     if application_substate == 2:
         display_k_selector_label(screen)
     
     elif application_substate == 3:
         display_k2_question(screen, question_number)
-
+        display_linear_growth_equation(screen)
 
         if selected_answer_flag == 1:
             display_k2_answer_response(screen, correct_answer)
@@ -108,7 +109,7 @@ def display_stack_height(screen):
     return True
 
 def display_k2_question(screen, question_number):
-    font = pygame.font.Font(None, 15)
+    font = pygame.font.Font(None, 20)
     question = get_audio_question(question_number)
     text_surface = font.render(str(question), True, LINE_COLOR)
     rect = pygame.Rect(125, 455, 250, 150)
@@ -182,4 +183,29 @@ def display_k_selector_label(screen):
     rect = pygame.Rect(400, 200, 50, 50)
     text_rect = text_surface.get_rect(center=rect.center)
     pygame.draw.rect(screen, BACKGROUND, rect)
+    screen.blit(text_surface, text_rect)
+
+def display_k2_instructions(screen, application_substate):
+    font = pygame.font.Font(None, 20)
+
+    if application_substate == 1:
+        text_surface = font.render("The equation y = k * x is a representation of linear growth!\nIn this simulation, k = 1, while x increases by 1 for each stack.\nNotice how each stack of blocks only grows by 1 each time.", True, LINE_COLOR)
+    
+    elif application_substate == 2:
+        text_surface = font.render("As you may have noticed from the previous simulation,\nlinear growth means the number of blocks increases at a constant rate.\nTry changing the value of k to see how the number of blocks in each stack grows!", True, LINE_COLOR)
+    
+    else:
+        text_surface = font.render("", True, LINE_COLOR)
+
+    rect = pygame.Rect(374, 510, 50, 50)
+    pygame.draw.rect(screen, BACKGROUND, rect)
+    text_rect = text_surface.get_rect(center=rect.center)
+    screen.blit(text_surface, text_rect)
+
+def display_linear_growth_equation(screen):
+    font = pygame.font.Font(None, 20)
+    text_surface = font.render("Remember that linear growth is:\ny = k * x", True, LINE_COLOR)
+    rect = pygame.Rect(500, 200, 50, 50)
+    pygame.draw.rect(screen, BACKGROUND, rect)
+    text_rect = text_surface.get_rect(center=rect.center)
     screen.blit(text_surface, text_rect)

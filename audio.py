@@ -2,9 +2,9 @@ import pyttsx3
 
 # AUDIO QUESTIONS
 questions = [
-    "Will the next stack be taller than the previous stack?", # index 0
-    "How many blocks will be in the next stack?", # index 1
-    "What will happen if you choose a bigger number for k?" # index 2
+    "Will the next stack be\ntaller than the previous stack?", # index 0
+    "How many blocks will\nbe in the next stack?", # index 1
+    "What will happen if you\nchoose a bigger number for k?" # index 2
 ]
 
 def create_speech_engine():

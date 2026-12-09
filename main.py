@@ -386,7 +386,7 @@ def main():
 
         # ----- MAIN MENU CODE START -----
         if application_state == 0:
-            draw_main_menu(screen, title_font)
+            draw_main_menu(screen, title_font, robot)
             manager.draw_ui(screen)
         # ----- MAIN MENU CODE END -----
 
