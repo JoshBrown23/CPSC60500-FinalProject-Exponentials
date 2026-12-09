@@ -28,6 +28,8 @@ def main():
     g35_highlight = None # stack highlighted orange by Previous/Next Stack, None when off
 
     box = pygame.Rect(0, 0, 3, 3)
+    robot = pygame.image.load("robot.png").convert_alpha()
+
 
     placed_blocks = []
     answers = []
@@ -417,7 +419,7 @@ def main():
                         )
 
             # DRAW
-            draw_k2_display(screen, box, placed_blocks, application_substate, question_number, answer_selected_flag, correct_answer)
+            draw_k2_display(screen, box, robot, placed_blocks, application_substate, question_number, answer_selected_flag, correct_answer, current_stack)
             manager.draw_ui(screen)
         # -------------------------
 

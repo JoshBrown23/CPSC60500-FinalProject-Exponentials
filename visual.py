@@ -215,55 +215,55 @@ def create_sim_control_buttons(manager):
 def create_k_selector_buttons(manager):
     return {
         "1": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((400, 100),(50, 50)),
+            relative_rect=pygame.Rect((450, 150),(50, 50)),
             text="1",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "2": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((450, 100),(50, 50)),
+            relative_rect=pygame.Rect((500, 150),(50, 50)),
             text="2",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "3": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((500, 100),(50, 50)),
+            relative_rect=pygame.Rect((550, 150),(50, 50)),
             text="3",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "4": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((400, 150),(50, 50)),
+            relative_rect=pygame.Rect((450, 200),(50, 50)),
             text="4",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "5": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((450, 150),(50, 50)),
+            relative_rect=pygame.Rect((500, 200),(50, 50)),
             text="5",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "6": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((500, 150),(50, 50)),
+            relative_rect=pygame.Rect((550, 200),(50, 50)),
             text="6",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "7": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((400, 200),(50, 50)),
+            relative_rect=pygame.Rect((450, 250),(50, 50)),
             text="7",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "8": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((450, 200),(50, 50)),
+            relative_rect=pygame.Rect((500, 250),(50, 50)),
             text="8",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "9": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((500, 200),(50, 50)),
+            relative_rect=pygame.Rect((550, 250),(50, 50)),
             text="9",
             manager=manager,
             anchors={"left": "left", "top": "top"}
