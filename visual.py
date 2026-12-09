@@ -57,7 +57,7 @@ for _name, _rgb in FUNCTION_COLORS.items():
         "font": MAIN_MENU_THEME["button"]["font"],
     }
 
-def draw_main_menu(screen, font):
+def draw_main_menu(screen, font, robot):
     screen.fill(BACKGROUND)
 
     w, h = screen.get_size()
@@ -68,33 +68,12 @@ def draw_main_menu(screen, font):
     credit_text = credit_font.render("Made by: Josh, Mohammed, Zach", True, LINE_COLOR)
     screen.blit(credit_text, credit_text.get_rect(bottomleft=(60, h - 40)))
 
-    draw_eddy(screen)
+    draw_eddy(screen, robot)
 
-def draw_eddy(screen):
-    """Draw Eddy the robot in the top-right area."""
-    c = LINE_COLOR
-    lw = 3
-
-    # Head
-    head = pygame.Rect(665, 130, 45, 45)
-    pygame.draw.rect(screen, c, head, lw, border_radius=8)
-    # Face
-    pygame.draw.circle(screen, c, (680, 148), 3)
-    pygame.draw.circle(screen, c, (695, 148), 3)
-    pygame.draw.rect(screen, c, pygame.Rect(681, 160, 14, 3))
-
-    # Body
-    body = pygame.Rect(650, 180, 75, 80)
-    pygame.draw.rect(screen, c, body, lw, border_radius=14)
-
-    # Left arm (pointing left)
-    pygame.draw.line(screen, c, (650, 220), (605, 220), lw)
-    # Right arm (waving up)
-    pygame.draw.line(screen, c, (725, 205), (750, 160), lw)
-
-    # Legs
-    pygame.draw.line(screen, c, (672, 260), (672, 290), lw)
-    pygame.draw.line(screen, c, (702, 260), (702, 290), lw)
+def draw_eddy(screen, robot):
+    """Draw Eddy the Robot"""
+    scaled_robot = pygame.transform.scale(robot, (200, 200))
+    screen.blit(scaled_robot, (300, 100))
 
 def create_main_menu_buttons(manager):
     """Create the main menu buttons, positioned by anchors.
@@ -272,55 +251,55 @@ def create_sim_control_buttons(manager):
 def create_k_selector_buttons(manager):
     return {
         "1": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((400, 100),(50, 50)),
+            relative_rect=pygame.Rect((450, 150),(50, 50)),
             text="1",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "2": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((450, 100),(50, 50)),
+            relative_rect=pygame.Rect((500, 150),(50, 50)),
             text="2",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "3": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((500, 100),(50, 50)),
+            relative_rect=pygame.Rect((550, 150),(50, 50)),
             text="3",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "4": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((400, 150),(50, 50)),
+            relative_rect=pygame.Rect((450, 200),(50, 50)),
             text="4",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "5": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((450, 150),(50, 50)),
+            relative_rect=pygame.Rect((500, 200),(50, 50)),
             text="5",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "6": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((500, 150),(50, 50)),
+            relative_rect=pygame.Rect((550, 200),(50, 50)),
             text="6",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "7": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((400, 200),(50, 50)),
+            relative_rect=pygame.Rect((450, 250),(50, 50)),
             text="7",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "8": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((450, 200),(50, 50)),
+            relative_rect=pygame.Rect((500, 250),(50, 50)),
             text="8",
             manager=manager,
             anchors={"left": "left", "top": "top"}
         ),
         "9": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((500, 200),(50, 50)),
+            relative_rect=pygame.Rect((550, 250),(50, 50)),
             text="9",
             manager=manager,
             anchors={"left": "left", "top": "top"}

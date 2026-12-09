@@ -33,6 +33,8 @@ def main():
     g35_quiz = None # current question on the final 3-5 screen, generated on first visit
 
     box = pygame.Rect(0, 0, 3, 3)
+    robot = pygame.image.load("robot.png").convert_alpha()
+
 
     placed_blocks = []
     answers = []
@@ -500,7 +502,7 @@ def main():
 
         # ----- MAIN MENU CODE START -----
         if application_state == 0:
-            draw_main_menu(screen, title_font)
+            draw_main_menu(screen, title_font, robot)
             manager.draw_ui(screen)
         # ----- MAIN MENU CODE END -----
 
@@ -533,7 +535,7 @@ def main():
                         )
 
             # DRAW
-            draw_k2_display(screen, box, placed_blocks, application_substate, question_number, answer_selected_flag, correct_answer)
+            draw_k2_display(screen, box, robot, placed_blocks, application_substate, question_number, answer_selected_flag, correct_answer, current_stack)
             manager.draw_ui(screen)
         # -------------------------
 
