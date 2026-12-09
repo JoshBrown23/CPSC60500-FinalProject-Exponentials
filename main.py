@@ -144,17 +144,24 @@ def main():
 
         # IF MOVING TO 3-5:
         elif state == 2:
-            for btn in grade_template_buttons.values():
-                btn.show()
+            if substate == 1:
+                for btn in grade_template_buttons.values():
+                    btn.show()
 
-            for btn in function_selector_buttons.values():
-                btn.show()
+                for btn in function_selector_buttons.values():
+                    btn.show()
 
-            for btn in g35_numpad_buttons.values():
-                btn.show()
+                for btn in g35_numpad_buttons.values():
+                    btn.show()
 
-            for btn in stack_nav_buttons.values():
-                btn.show()
+                for btn in stack_nav_buttons.values():
+                    btn.show()
+
+            if substate == 2:
+                for btn in grade_template_buttons.values():
+                    btn.show()
+
+                grade_template_buttons["next"].hide()
 
         # IF MOVING TO 6-8:
         elif state == 3:
@@ -185,6 +192,7 @@ def main():
                 elif event.ui_element == main_menu_buttons["g35"]:
                     print("Grades 3-5 Selected!")
                     application_state = 2
+                    application_substate = 1
                     enter_state(application_state, application_substate)
                 elif event.ui_element == main_menu_buttons["g68"]:
                     print("Grades 6-8 Selected!")
@@ -425,12 +433,17 @@ def main():
         # ----- 3-5 CODE -----
         elif application_state == 2:
             draw_grade_template(screen, title_font)
-            draw_g35_graph(screen, g35_function, g35_x, g35_highlight)
-            manager.draw_ui(screen)
-            draw_g35_function_labels(screen, function_selector_buttons)
-            draw_g35_numpad_labels(screen, g35_numpad_buttons)
-            draw_g35_stack_labels(screen, stack_nav_buttons)
-            draw_g35_io_labels(screen, g35_numpad_buttons, g35_function, g35_highlight or g35_x)
+
+            if application_substate == 1:
+                draw_g35_graph(screen, g35_function, g35_x, g35_highlight)
+                manager.draw_ui(screen)
+                draw_g35_function_labels(screen, function_selector_buttons)
+                draw_g35_numpad_labels(screen, g35_numpad_buttons)
+                draw_g35_stack_labels(screen, stack_nav_buttons)
+                draw_g35_io_labels(screen, g35_numpad_buttons, g35_function, g35_highlight or g35_x)
+
+            elif application_substate == 2:
+                manager.draw_ui(screen)
         # --------------------
 
 
