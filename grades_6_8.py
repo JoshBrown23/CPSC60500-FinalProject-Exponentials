@@ -265,20 +265,6 @@ class Grades68:
                 self.current_experiment["points"],
                 self.current_experiment["type"]
             )
-            self.draw_text(
-                screen,
-                "Final Population:",
-                620,
-                385
-            )
-            self.draw_text(
-                screen,
-                f"{self.current_experiment['final_population']:,.2f}",
-                620,
-                420,
-                self.font,
-                GREEN
-            )
         else:
             graph_rect = pygame.Rect(45, 365, 420, 190)
             pygame.draw.rect(screen, WHITE, graph_rect, 2)
