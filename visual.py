@@ -34,6 +34,29 @@ MAIN_MENU_THEME = {
     }
 }
 
+FUNCTION_COLORS = {
+    "linear": (255, 77, 77),
+    "quadratic": (77, 166, 255),
+    "exponential": (77, 204, 77),
+}
+
+# Per-function button themes: same as the base button, but border in the function's color
+# and a filled background in that color when selected
+for _name, _rgb in FUNCTION_COLORS.items():
+    _hex = "#{:02x}{:02x}{:02x}".format(*_rgb)
+    MAIN_MENU_THEME[f"#{_name}_function"] = {
+        "colours": {
+            **MAIN_MENU_THEME["button"]["colours"],
+            "normal_border": _hex,
+            "hovered_border": _hex,
+            "active_border": _hex,
+            "selected_bg": _hex,
+            "selected_border": _hex,
+        },
+        "misc": MAIN_MENU_THEME["button"]["misc"],
+        "font": MAIN_MENU_THEME["button"]["font"],
+    }
+
 def draw_main_menu(screen, font):
     screen.fill(BACKGROUND)
 
@@ -141,28 +164,19 @@ def create_grade_template_buttons(manager):
         )
     }
 
-def create_function_selector_buttons(manager):
+def create_function_selector_buttons(manager, color_coded=False):
     # Text is left empty: UIButton can't render two lines, so the labels are drawn by draw_g35_function_labels
-    return {
-        "linear": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((122, 485), (170, 90)),
+    # color_coded=True styles each button with its FUNCTION_COLORS theme entry
+    buttons = {}
+    for name, left in (("linear", 122), ("quadratic", 315), ("exponential", 508)):
+        buttons[name] = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((left, 485), (170, 90)),
             text="",
             manager=manager,
-            anchors={"left": "left", "top": "top"}
-        ),
-        "quadratic": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((315, 485), (170, 90)),
-            text="",
-            manager=manager,
-            anchors={"left": "left", "top": "top"}
-        ),
-        "exponential": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((508, 485), (170, 90)),
-            text="",
-            manager=manager,
-            anchors={"left": "left", "top": "top"}
+            anchors={"left": "left", "top": "top"},
+            object_id=f"#{name}_function" if color_coded else None
         )
-    }
+    return buttons
 
 def create_g35_numpad_buttons(manager):
     # 3x3 grid for 1-9 with 10 centered underneath; text drawn by draw_g35_numpad_labels

@@ -57,14 +57,15 @@ def render_math_text(segments, font, superscript_font, color):
         x += surf.get_width()
     return surface
 
-def draw_g35_function_labels(screen, function_selector_buttons):
+def draw_g35_function_labels(screen, function_selector_buttons, colors=None):
     # Must be called after manager.draw_ui so the text sits on top of the buttons
+    # colors maps function name -> text color; defaults to LINE_COLOR for every button
     font = pygame.font.Font(None, 30)
     superscript_font = pygame.font.Font(None, 24)
     for name, btn in function_selector_buttons.items():
         top_line, bottom_segments = G35_FUNCTION_LABELS[name]
-        # Selected button has a light background, so its text is drawn dark
-        color = BACKGROUND if btn.is_selected else LINE_COLOR
+        # Selected button has a filled background, so its text is drawn dark
+        color = BACKGROUND if btn.is_selected else (colors[name] if colors else LINE_COLOR)
         top_surface = font.render(top_line, True, color)
         bottom_surface = render_math_text(bottom_segments, font, superscript_font, color)
         screen.blit(top_surface, top_surface.get_rect(midbottom=(btn.rect.centerx, btn.rect.centery - 2)))
