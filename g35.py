@@ -1,6 +1,6 @@
 import math
 import pygame
-from visual import BACKGROUND, LINE_COLOR
+from visual import BACKGROUND, LINE_COLOR, FUNCTION_COLORS
 
 GRID_COLOR = (70, 70, 70)
 BLOCK_COLOR = (255, 0, 0)
@@ -20,6 +20,13 @@ MIN_BLOCK_PX = 4 # blocks smaller than this get merged so they stay countable (0
 Y_HEADROOM = 1.25
 Y_STEPS = [1, 5, 10, 50, 100]
 MAX_GRIDLINES = 20
+MIN_Y_MAX = 10   # y-axis never goes below 0-10, matching the fixed 1-10 x-axis
+
+# Line graph (second 3-5 screen)
+LINE_X_MAX = 10
+LINE_SAMPLES = 200      # points per curve; more = smoother
+LINE_WIDTH = 3
+PREVIEW_STRENGTH = 0.35 # how strong the faint preview line is (0 = invisible, 1 = full color)
 
 G35_FUNCTIONS = {
     "linear": lambda x: 2 * x,
@@ -87,23 +94,20 @@ def select_g35_button(buttons, selected_name):
     for name, btn in buttons.items():
         btn.select() if name == str(selected_name) else btn.unselect()
 
-def get_y_axis(function_name, x):
-    """Return (y_max, step) so f(x) fills roughly 70-80% of the graph height."""
-    if x is None:
-        return 5, 1
-    target = Y_HEADROOM * G35_FUNCTIONS[function_name](x)
+def get_y_axis_for_value(value):
+    """Return (y_max, step) so `value` fills roughly 70-80% of the graph height, with a 0-10 minimum."""
+    target = MIN_Y_MAX if value is None else max(MIN_Y_MAX, Y_HEADROOM * value)
     for step in Y_STEPS:
         if math.ceil(target / step) <= MAX_GRIDLINES:
             break
     return math.ceil(target / step) * step, step
 
-def draw_g35_graph(screen, function_name, x, highlight=None):
-    """Draw axes, gridlines, labels and the block stacks for 1..x.
+def get_y_axis(function_name, x):
+    return get_y_axis_for_value(None if x is None else G35_FUNCTIONS[function_name](x))
 
-    The stack at `highlight` is drawn orange with its y value above it.
-    """
+def draw_g35_axes(screen, y_max, step):
+    """Draw horizontal gridlines, y labels, floor and wall; return a value -> pixel y converter."""
     font = pygame.font.Font(None, 15)
-    y_max, step = get_y_axis(function_name, x)
     graph_height = GRAPH_BOTTOM - GRAPH_TOP
 
     def value_to_y(value):
@@ -120,6 +124,17 @@ def draw_g35_graph(screen, function_name, x, highlight=None):
     # Floor and wall
     pygame.draw.rect(screen, LINE_COLOR, pygame.Rect(GRAPH_LEFT, GRAPH_BOTTOM, GRAPH_RIGHT - GRAPH_LEFT, 4))
     pygame.draw.rect(screen, LINE_COLOR, pygame.Rect(GRAPH_LEFT - 4, GRAPH_TOP, 4, graph_height + 4))
+    return value_to_y
+
+def draw_g35_graph(screen, function_name, x, highlight=None):
+    """Draw axes, gridlines, labels and the block stacks for 1..x.
+
+    The stack at `highlight` is drawn orange with its y value above it.
+    """
+    font = pygame.font.Font(None, 15)
+    y_max, step = get_y_axis(function_name, x)
+    graph_height = GRAPH_BOTTOM - GRAPH_TOP
+    value_to_y = draw_g35_axes(screen, y_max, step)
 
     # x labels 1-10 under each column
     for n in range(1, 11):
@@ -156,6 +171,76 @@ def draw_g35_graph(screen, function_name, x, highlight=None):
         if n == highlight:
             value_label = pygame.font.Font(None, 20).render(str(value), True, HIGHLIGHT_COLOR)
             screen.blit(value_label, value_label.get_rect(midbottom=(center_x, round(value_to_y(value)) - 4)))
+
+def line_x_to_px(x):
+    return GRAPH_LEFT + x / LINE_X_MAX * (GRAPH_RIGHT - GRAPH_LEFT)
+
+def fade_color(color, strength):
+    # Blend toward the background so the color looks faint
+    return tuple(round(c * strength + b * (1 - strength)) for c, b in zip(color, BACKGROUND))
+
+def draw_g35_line_graph(screen, plotted, preview_function=None, preview_x=None):
+    """Draw the second 3-5 screen's line graph.
+
+    `plotted` maps function name -> the x chosen when it was plotted. Each line runs across
+    the whole 0-10 range, with a coordinate point at its chosen x. The y-axis fits the highest
+    point, so steep lines continue past the top and are clipped. `preview_function` is drawn
+    faint if it isn't plotted yet, and `preview_x` adds a faint point showing what Plot would add.
+    """
+    font = pygame.font.Font(None, 15)
+
+    # (name, x, is_preview) for every coordinate point; the preview point is skipped if it's already plotted
+    points = [(name, x, False) for name, x in plotted.items()]
+    if preview_function and preview_x is not None and plotted.get(preview_function) != preview_x:
+        points.append((preview_function, preview_x, True))
+
+    highest_point = max((G35_FUNCTIONS[name](x) for name, x, _ in points), default=None)
+    y_max, step = get_y_axis_for_value(highest_point)
+    value_to_y = draw_g35_axes(screen, y_max, step)
+
+    # Faint vertical gridlines and x labels 0-10 on the ticks
+    for n in range(LINE_X_MAX + 1):
+        px = line_x_to_px(n)
+        if n > 0:
+            pygame.draw.line(screen, GRID_COLOR, (px, GRAPH_TOP), (px, GRAPH_BOTTOM - 1), 1)
+        label = font.render(str(n), True, LINE_COLOR)
+        screen.blit(label, label.get_rect(midtop=(px, GRAPH_BOTTOM + 8)))
+
+    def curve_points(name):
+        f = G35_FUNCTIONS[name]
+        cap = y_max * 1.1  # values above the top are flattened just off-screen, then clipped
+        return [
+            (line_x_to_px(t), value_to_y(min(f(t), cap)))
+            for t in (i * LINE_X_MAX / LINE_SAMPLES for i in range(LINE_SAMPLES + 1))
+        ]
+
+    previous_clip = screen.get_clip()
+    screen.set_clip(pygame.Rect(GRAPH_LEFT, GRAPH_TOP, GRAPH_RIGHT - GRAPH_LEFT, GRAPH_BOTTOM - GRAPH_TOP))
+    if preview_function and preview_function not in plotted:
+        pygame.draw.lines(screen, fade_color(FUNCTION_COLORS[preview_function], PREVIEW_STRENGTH), False, curve_points(preview_function), 2)
+    for name in plotted:
+        pygame.draw.lines(screen, FUNCTION_COLORS[name], False, curve_points(name), LINE_WIDTH)
+    screen.set_clip(previous_clip)
+
+    # Coordinate points with "(x, y)" labels; labels that would overlap get moved up
+    point_font = pygame.font.Font(None, 20)
+    placed_labels = []
+    for name, x, is_preview in points:
+        color = fade_color(FUNCTION_COLORS[name], PREVIEW_STRENGTH) if is_preview else FUNCTION_COLORS[name]
+        y = G35_FUNCTIONS[name](x)
+        center = (round(line_x_to_px(x)), round(value_to_y(y)))
+        pygame.draw.circle(screen, BACKGROUND, center, 7)
+        pygame.draw.circle(screen, color, center, 5)
+
+        label = point_font.render(f"({x}, {y})", True, color)
+        rect = label.get_rect(midbottom=(center[0], center[1] - 8))
+        rect.right = min(rect.right, GRAPH_RIGHT)
+        while any(rect.colliderect(other) for other in placed_labels):
+            rect.y -= rect.height
+        placed_labels.append(rect)
+        # Background box so lines passing behind the label don't cut through the text
+        pygame.draw.rect(screen, BACKGROUND, rect.inflate(6, 2), border_radius=3)
+        screen.blit(label, rect)
 
 def draw_g35_io_labels(screen, numpad_buttons, function_name, x):
     """Draw 'output y = f(x)' above the numpad and 'input x =' to its left."""

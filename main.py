@@ -6,7 +6,7 @@ import threading
 import random
 
 from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, read_k2_question, get_k2_question_answers
-from g35 import draw_g35_graph, draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_button
+from g35 import draw_g35_graph, draw_g35_line_graph, draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_button
 from visual import FUNCTION_COLORS, draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, create_plot_control_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 
 def main():
@@ -28,6 +28,7 @@ def main():
     g35_highlight = None # stack highlighted orange by Previous/Next Stack, None when off
     g35_plot_function = "linear" # selected function on the second 3-5 screen
     g35_plot_x = None # x pressed on the second 3-5 screen, None until a numpad button is pressed
+    g35_plotted = {} # function name -> x it was plotted at (one line per function)
 
     box = pygame.Rect(0, 0, 3, 3)
 
@@ -383,11 +384,20 @@ def main():
                     select_g35_button(plot_numpad_buttons, g35_plot_x)
 
                 # ----- 3-5 PLOT CONTROL BUTTONS (SECOND SCREEN) -----
+                # One line per function: plotting again replaces that function's x, so at most 3 lines exist
                 elif event.ui_element == plot_control_buttons["plot"]:
-                    print("Plot Function")
+                    if g35_plot_x is None:
+                        print("Plot Function: pick an x first")
+                    else:
+                        g35_plotted[g35_plot_function] = g35_plot_x
+                        print(f"Plot Function: {g35_plot_function} at x = {g35_plot_x}")
 
+                # Only removes the selected function's plotted line; a preview-only line has nothing to clear
                 elif event.ui_element == plot_control_buttons["clear"]:
-                    print("Clear Function Plot")
+                    if g35_plotted.pop(g35_plot_function, None) is None:
+                        print(f"Clear Function Plot: no {g35_plot_function} line plotted")
+                    else:
+                        print(f"Clear Function Plot: cleared {g35_plot_function}")
 
                 # ----- 3-5 NUMPAD BUTTONS -----
                 elif event.ui_element in g35_numpad_buttons.values():
@@ -499,6 +509,7 @@ def main():
                 draw_g35_io_labels(screen, g35_numpad_buttons, g35_function, g35_highlight or g35_x)
 
             elif application_substate == 2:
+                draw_g35_line_graph(screen, g35_plotted, g35_plot_function, g35_plot_x)
                 manager.draw_ui(screen)
                 draw_g35_function_labels(screen, plot_function_buttons, FUNCTION_COLORS)
                 draw_g35_numpad_labels(screen, plot_numpad_buttons)
