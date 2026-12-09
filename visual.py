@@ -34,6 +34,32 @@ MAIN_MENU_THEME = {
     }
 }
 
+<<<<<<< HEAD
+=======
+FUNCTION_COLORS = {
+    "linear": (255, 77, 77),
+    "quadratic": (77, 166, 255),
+    "exponential": (77, 204, 77),
+}
+
+# Per-function button themes: same as the base button, but border in the function's color
+# and a filled background in that color when selected
+for _name, _rgb in FUNCTION_COLORS.items():
+    _hex = "#{:02x}{:02x}{:02x}".format(*_rgb)
+    MAIN_MENU_THEME[f"#{_name}_function"] = {
+        "colours": {
+            **MAIN_MENU_THEME["button"]["colours"],
+            "normal_border": _hex,
+            "hovered_border": _hex,
+            "active_border": _hex,
+            "selected_bg": _hex,
+            "selected_border": _hex,
+        },
+        "misc": MAIN_MENU_THEME["button"]["misc"],
+        "font": MAIN_MENU_THEME["button"]["font"],
+    }
+
+>>>>>>> e30b9a697c8f5ad4a7d3ebefa081f8a5fab1f56e
 def draw_main_menu(screen, font, robot):
     screen.fill(BACKGROUND)
 
@@ -120,28 +146,19 @@ def create_grade_template_buttons(manager):
         )
     }
 
-def create_function_selector_buttons(manager):
+def create_function_selector_buttons(manager, color_coded=False):
     # Text is left empty: UIButton can't render two lines, so the labels are drawn by draw_g35_function_labels
-    return {
-        "linear": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((122, 485), (170, 90)),
+    # color_coded=True styles each button with its FUNCTION_COLORS theme entry
+    buttons = {}
+    for name, left in (("linear", 122), ("quadratic", 315), ("exponential", 508)):
+        buttons[name] = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((left, 485), (170, 90)),
             text="",
             manager=manager,
-            anchors={"left": "left", "top": "top"}
-        ),
-        "quadratic": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((315, 485), (170, 90)),
-            text="",
-            manager=manager,
-            anchors={"left": "left", "top": "top"}
-        ),
-        "exponential": pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((508, 485), (170, 90)),
-            text="",
-            manager=manager,
-            anchors={"left": "left", "top": "top"}
+            anchors={"left": "left", "top": "top"},
+            object_id=f"#{name}_function" if color_coded else None
         )
-    }
+    return buttons
 
 def create_g35_numpad_buttons(manager):
     # 3x3 grid for 1-9 with 10 centered underneath; text drawn by draw_g35_numpad_labels
@@ -168,6 +185,49 @@ def create_stack_nav_buttons(manager):
             anchors={"left": "left", "top": "top"}
         ),
         "next": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((575, 320), (110, 75)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    }
+
+def create_g35_answer_buttons(manager):
+    # 2x2 answer grid on the right of the bottom box; text drawn by draw_g35_quiz_text
+    width, height, gap = 135, 75, 6
+    left, top = 410, 452
+    buttons = {}
+    for i in range(4):
+        row, col = divmod(i, 2)
+        buttons[f"answer{i + 1}"] = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((left + col * (width + gap), top + row * (height + gap)), (width, height)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    return buttons
+
+def create_new_question_button(manager):
+    # Right of the final 3-5 graph; feedback message is drawn above it
+    return {
+        "new_question": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((555, 240), (120, 75)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    }
+
+def create_plot_control_buttons(manager):
+    # Same spot as the stack buttons on the first 3-5 screen; labels drawn by draw_g35_stack_labels
+    return {
+        "plot": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((455, 320), (110, 75)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "clear": pygame_gui.elements.UIButton(
             relative_rect=pygame.Rect((575, 320), (110, 75)),
             text="",
             manager=manager,

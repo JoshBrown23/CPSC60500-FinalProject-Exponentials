@@ -6,8 +6,9 @@ import threading
 import random
 
 from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, read_k2_question, get_k2_question_answers
-from g35 import draw_g35_graph, draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_button
-from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
+from g35 import start_g35_question, answer_g35_question, draw_g35_quiz_graph, draw_g35_quiz_text
+from g35 import draw_g35_graph, draw_g35_line_graph, draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_button
+from visual import FUNCTION_COLORS, draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, create_plot_control_buttons, create_g35_answer_buttons, create_new_question_button, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 
 def main():
     pygame.init()
@@ -26,6 +27,10 @@ def main():
     g35_function = "linear"
     g35_x = None # None until a numpad button is pressed
     g35_highlight = None # stack highlighted orange by Previous/Next Stack, None when off
+    g35_plot_function = "linear" # selected function on the second 3-5 screen
+    g35_plot_x = None # x pressed on the second 3-5 screen, None until a numpad button is pressed
+    g35_plotted = {} # function name -> x it was plotted at (one line per function)
+    g35_quiz = None # current question on the final 3-5 screen, generated on first visit
 
     box = pygame.Rect(0, 0, 3, 3)
     robot = pygame.image.load("robot.png").convert_alpha()
@@ -56,7 +61,13 @@ def main():
     function_selector_buttons = create_function_selector_buttons(manager)
     g35_numpad_buttons = create_g35_numpad_buttons(manager)
     stack_nav_buttons = create_stack_nav_buttons(manager)
+    plot_function_buttons = create_function_selector_buttons(manager, color_coded=True)
+    plot_numpad_buttons = create_g35_numpad_buttons(manager)
+    plot_control_buttons = create_plot_control_buttons(manager)
+    g35_answer_buttons = create_g35_answer_buttons(manager)
+    new_question_button = create_new_question_button(manager)
     select_g35_button(function_selector_buttons, g35_function)
+    select_g35_button(plot_function_buttons, g35_plot_function)
 
     # HIDE NON-MENU BUTTONS ON START-UP
     for btn in grade_template_buttons.values():
@@ -78,6 +89,21 @@ def main():
         btn.hide()
 
     for btn in stack_nav_buttons.values():
+        btn.hide()
+
+    for btn in plot_function_buttons.values():
+        btn.hide()
+
+    for btn in plot_numpad_buttons.values():
+        btn.hide()
+
+    for btn in plot_control_buttons.values():
+        btn.hide()
+
+    for btn in g35_answer_buttons.values():
+        btn.hide()
+
+    for btn in new_question_button.values():
         btn.hide()
 
     # HIDE/SHOW BUTTONS DEPENDING ON CURRENT STATE/SUBSTATE
@@ -105,6 +131,21 @@ def main():
             btn.hide()
 
         for btn in stack_nav_buttons.values():
+            btn.hide()
+
+        for btn in plot_function_buttons.values():
+            btn.hide()
+
+        for btn in plot_numpad_buttons.values():
+            btn.hide()
+
+        for btn in plot_control_buttons.values():
+            btn.hide()
+
+        for btn in g35_answer_buttons.values():
+            btn.hide()
+
+        for btn in new_question_button.values():
             btn.hide()
 
         # IF MOVING TO MAIN-MENU:
@@ -146,17 +187,44 @@ def main():
 
         # IF MOVING TO 3-5:
         elif state == 2:
-            for btn in grade_template_buttons.values():
-                btn.show()
+            if substate == 1:
+                for btn in grade_template_buttons.values():
+                    btn.show()
 
-            for btn in function_selector_buttons.values():
-                btn.show()
+                for btn in function_selector_buttons.values():
+                    btn.show()
 
-            for btn in g35_numpad_buttons.values():
-                btn.show()
+                for btn in g35_numpad_buttons.values():
+                    btn.show()
 
-            for btn in stack_nav_buttons.values():
-                btn.show()
+                for btn in stack_nav_buttons.values():
+                    btn.show()
+
+            if substate == 2:
+                for btn in grade_template_buttons.values():
+                    btn.show()
+
+                for btn in plot_function_buttons.values():
+                    btn.show()
+
+                for btn in plot_numpad_buttons.values():
+                    btn.show()
+
+                for btn in plot_control_buttons.values():
+                    btn.show()
+
+            # Final 3-5 screen (questions); no Next since there's nothing after it
+            if substate == 3:
+                for btn in grade_template_buttons.values():
+                    btn.show()
+
+                for btn in g35_answer_buttons.values():
+                    btn.show()
+
+                for btn in new_question_button.values():
+                    btn.show()
+
+                grade_template_buttons["next"].hide()
 
         # IF MOVING TO 6-8:
         elif state == 3:
@@ -187,6 +255,7 @@ def main():
                 elif event.ui_element == main_menu_buttons["g35"]:
                     print("Grades 3-5 Selected!")
                     application_state = 2
+                    application_substate = 1
                     enter_state(application_state, application_substate)
                 elif event.ui_element == main_menu_buttons["g68"]:
                     print("Grades 6-8 Selected!")
@@ -208,6 +277,10 @@ def main():
                     application_substate += 1
                     print(application_substate)
                     enter_state(application_state, application_substate)
+
+                    # First visit to the final 3-5 screen generates its first question
+                    if application_state == 2 and application_substate == 3 and g35_quiz is None:
+                        g35_quiz = start_g35_question(g35_answer_buttons)
 
                     if application_state == 1:
                         current_stack, current_block, box, placed_blocks = reset_k2_sim(
@@ -327,6 +400,49 @@ def main():
                     print(f"Function = {g35_function}")
                     select_g35_button(function_selector_buttons, g35_function)
 
+                # ----- 3-5 COLOR-CODED FUNCTION BUTTONS (SECOND SCREEN) -----
+                elif event.ui_element in plot_function_buttons.values():
+                    for name, btn in plot_function_buttons.items():
+                        if event.ui_element == btn:
+                            g35_plot_function = name
+                    print(f"Plot function = {g35_plot_function}")
+                    select_g35_button(plot_function_buttons, g35_plot_function)
+
+                # ----- 3-5 NUMPAD BUTTONS (SECOND SCREEN) -----
+                elif event.ui_element in plot_numpad_buttons.values():
+                    for name, btn in plot_numpad_buttons.items():
+                        if event.ui_element == btn:
+                            g35_plot_x = int(name)
+                            print(f"Plot input x = {name}")
+                    select_g35_button(plot_numpad_buttons, g35_plot_x)
+
+                # ----- 3-5 QUESTION BUTTONS (FINAL SCREEN) -----
+                elif event.ui_element in g35_answer_buttons.values():
+                    index = list(g35_answer_buttons.values()).index(event.ui_element)
+                    if answer_g35_question(g35_answer_buttons, g35_quiz, index):
+                        result = "Correct" if index == g35_quiz["correct"] else "Incorrect"
+                        print(f"Answer: {g35_quiz['answers'][index]} -> {result}")
+
+                elif event.ui_element == new_question_button["new_question"]:
+                    g35_quiz = start_g35_question(g35_answer_buttons, g35_quiz)
+                    print(f"New question: {g35_quiz['text']}")
+
+                # ----- 3-5 PLOT CONTROL BUTTONS (SECOND SCREEN) -----
+                # One line per function: plotting again replaces that function's x, so at most 3 lines exist
+                elif event.ui_element == plot_control_buttons["plot"]:
+                    if g35_plot_x is None:
+                        print("Plot Function: pick an x first")
+                    else:
+                        g35_plotted[g35_plot_function] = g35_plot_x
+                        print(f"Plot Function: {g35_plot_function} at x = {g35_plot_x}")
+
+                # Only removes the selected function's plotted line; a preview-only line has nothing to clear
+                elif event.ui_element == plot_control_buttons["clear"]:
+                    if g35_plotted.pop(g35_plot_function, None) is None:
+                        print(f"Clear Function Plot: no {g35_plot_function} line plotted")
+                    else:
+                        print(f"Clear Function Plot: cleared {g35_plot_function}")
+
                 # ----- 3-5 NUMPAD BUTTONS -----
                 elif event.ui_element in g35_numpad_buttons.values():
                     for name, btn in g35_numpad_buttons.items():
@@ -427,12 +543,28 @@ def main():
         # ----- 3-5 CODE -----
         elif application_state == 2:
             draw_grade_template(screen, title_font)
-            draw_g35_graph(screen, g35_function, g35_x, g35_highlight)
-            manager.draw_ui(screen)
-            draw_g35_function_labels(screen, function_selector_buttons)
-            draw_g35_numpad_labels(screen, g35_numpad_buttons)
-            draw_g35_stack_labels(screen, stack_nav_buttons)
-            draw_g35_io_labels(screen, g35_numpad_buttons, g35_function, g35_highlight or g35_x)
+
+            if application_substate == 1:
+                draw_g35_graph(screen, g35_function, g35_x, g35_highlight)
+                manager.draw_ui(screen)
+                draw_g35_function_labels(screen, function_selector_buttons)
+                draw_g35_numpad_labels(screen, g35_numpad_buttons)
+                draw_g35_stack_labels(screen, stack_nav_buttons)
+                draw_g35_io_labels(screen, g35_numpad_buttons, g35_function, g35_highlight or g35_x)
+
+            elif application_substate == 2:
+                draw_g35_line_graph(screen, g35_plotted, g35_plot_function, g35_plot_x)
+                manager.draw_ui(screen)
+                draw_g35_function_labels(screen, plot_function_buttons, FUNCTION_COLORS)
+                draw_g35_numpad_labels(screen, plot_numpad_buttons)
+                draw_g35_stack_labels(screen, plot_control_buttons)
+                draw_g35_io_labels(screen, plot_numpad_buttons, g35_plot_function, g35_plot_x)
+
+            elif application_substate == 3:
+                draw_g35_quiz_graph(screen, g35_quiz)
+                manager.draw_ui(screen)
+                draw_g35_stack_labels(screen, new_question_button)
+                draw_g35_quiz_text(screen, g35_quiz, g35_answer_buttons, new_question_button["new_question"])
         # --------------------
 
 
