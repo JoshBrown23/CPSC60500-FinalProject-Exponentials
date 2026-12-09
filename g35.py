@@ -1,4 +1,5 @@
 import math
+import random
 import pygame
 from visual import BACKGROUND, LINE_COLOR, FUNCTION_COLORS
 
@@ -28,6 +29,13 @@ LINE_SAMPLES = 200      # points per curve; more = smoother
 LINE_WIDTH = 3
 PREVIEW_STRENGTH = 0.35 # how strong the faint preview line is (0 = invisible, 1 = full color)
 
+GRAPH_AREA = pygame.Rect(GRAPH_LEFT, GRAPH_TOP, GRAPH_RIGHT - GRAPH_LEFT, GRAPH_BOTTOM - GRAPH_TOP)
+# Final 3-5 screen: graph shifted toward the center, leaving a right column for New Question + feedback
+QUIZ_GRAPH_AREA = pygame.Rect(170, 50, 350, GRAPH_BOTTOM - GRAPH_TOP)
+
+CORRECT_COLOR = (77, 204, 77)
+INCORRECT_COLOR = (255, 77, 77)
+
 G35_FUNCTIONS = {
     "linear": lambda x: 2 * x,
     "quadratic": lambda x: x ** 2,
@@ -46,6 +54,7 @@ G35_STACK_LABELS = {
     "next": ("Next", "Stack"),
     "plot": ("Plot", "Function"),
     "clear": ("Clear", "Function", "Plot"),
+    "new_question": ("New", "Question"),
 }
 
 def render_math_text(segments, font, superscript_font, color):
@@ -105,25 +114,24 @@ def get_y_axis_for_value(value):
 def get_y_axis(function_name, x):
     return get_y_axis_for_value(None if x is None else G35_FUNCTIONS[function_name](x))
 
-def draw_g35_axes(screen, y_max, step):
-    """Draw horizontal gridlines, y labels, floor and wall; return a value -> pixel y converter."""
+def draw_g35_axes(screen, y_max, step, area=GRAPH_AREA):
+    """Draw horizontal gridlines, y labels, floor and wall inside `area`; return a value -> pixel y converter."""
     font = pygame.font.Font(None, 15)
-    graph_height = GRAPH_BOTTOM - GRAPH_TOP
 
     def value_to_y(value):
-        return GRAPH_BOTTOM - value / y_max * graph_height
+        return area.bottom - value / y_max * area.height
 
     # Gridlines and y labels at every step
     for value in range(0, y_max + 1, step):
         y = value_to_y(value)
         if value > 0:
-            pygame.draw.line(screen, GRID_COLOR, (GRAPH_LEFT, y), (GRAPH_RIGHT, y), 1)
+            pygame.draw.line(screen, GRID_COLOR, (area.left, y), (area.right, y), 1)
         label = font.render(str(value), True, LINE_COLOR)
-        screen.blit(label, label.get_rect(midright=(GRAPH_LEFT - 6, y)))
+        screen.blit(label, label.get_rect(midright=(area.left - 6, y)))
 
     # Floor and wall
-    pygame.draw.rect(screen, LINE_COLOR, pygame.Rect(GRAPH_LEFT, GRAPH_BOTTOM, GRAPH_RIGHT - GRAPH_LEFT, 4))
-    pygame.draw.rect(screen, LINE_COLOR, pygame.Rect(GRAPH_LEFT - 4, GRAPH_TOP, 4, graph_height + 4))
+    pygame.draw.rect(screen, LINE_COLOR, pygame.Rect(area.left, area.bottom, area.width, 4))
+    pygame.draw.rect(screen, LINE_COLOR, pygame.Rect(area.left - 4, area.top, 4, area.height + 4))
     return value_to_y
 
 def draw_g35_graph(screen, function_name, x, highlight=None):
@@ -172,12 +180,38 @@ def draw_g35_graph(screen, function_name, x, highlight=None):
             value_label = pygame.font.Font(None, 20).render(str(value), True, HIGHLIGHT_COLOR)
             screen.blit(value_label, value_label.get_rect(midbottom=(center_x, round(value_to_y(value)) - 4)))
 
-def line_x_to_px(x):
-    return GRAPH_LEFT + x / LINE_X_MAX * (GRAPH_RIGHT - GRAPH_LEFT)
+def line_x_to_px(x, area=GRAPH_AREA):
+    return area.left + x / LINE_X_MAX * area.width
 
 def fade_color(color, strength):
     # Blend toward the background so the color looks faint
     return tuple(round(c * strength + b * (1 - strength)) for c, b in zip(color, BACKGROUND))
+
+def draw_g35_line_axes(screen, y_max, step, area=GRAPH_AREA):
+    """Axes for a line graph: horizontal + faint vertical gridlines, x labels 0-10 on the ticks."""
+    font = pygame.font.Font(None, 15)
+    value_to_y = draw_g35_axes(screen, y_max, step, area)
+    for n in range(LINE_X_MAX + 1):
+        px = line_x_to_px(n, area)
+        if n > 0:
+            pygame.draw.line(screen, GRID_COLOR, (px, area.top), (px, area.bottom - 1), 1)
+        label = font.render(str(n), True, LINE_COLOR)
+        screen.blit(label, label.get_rect(midtop=(px, area.bottom + 8)))
+    return value_to_y
+
+def draw_g35_curves(screen, curves, y_max, value_to_y, area=GRAPH_AREA):
+    """Draw (function name, color, width) curves across 0-10, clipped to `area`."""
+    cap = y_max * 1.1  # values above the top are flattened just off-screen, then clipped
+    previous_clip = screen.get_clip()
+    screen.set_clip(area)
+    for name, color, width in curves:
+        f = G35_FUNCTIONS[name]
+        points = [
+            (line_x_to_px(t, area), value_to_y(min(f(t), cap)))
+            for t in (i * LINE_X_MAX / LINE_SAMPLES for i in range(LINE_SAMPLES + 1))
+        ]
+        pygame.draw.lines(screen, color, False, points, width)
+    screen.set_clip(previous_clip)
 
 def draw_g35_line_graph(screen, plotted, preview_function=None, preview_x=None):
     """Draw the second 3-5 screen's line graph.
@@ -187,8 +221,6 @@ def draw_g35_line_graph(screen, plotted, preview_function=None, preview_x=None):
     point, so steep lines continue past the top and are clipped. `preview_function` is drawn
     faint if it isn't plotted yet, and `preview_x` adds a faint point showing what Plot would add.
     """
-    font = pygame.font.Font(None, 15)
-
     # (name, x, is_preview) for every coordinate point; the preview point is skipped if it's already plotted
     points = [(name, x, False) for name, x in plotted.items()]
     if preview_function and preview_x is not None and plotted.get(preview_function) != preview_x:
@@ -196,31 +228,13 @@ def draw_g35_line_graph(screen, plotted, preview_function=None, preview_x=None):
 
     highest_point = max((G35_FUNCTIONS[name](x) for name, x, _ in points), default=None)
     y_max, step = get_y_axis_for_value(highest_point)
-    value_to_y = draw_g35_axes(screen, y_max, step)
+    value_to_y = draw_g35_line_axes(screen, y_max, step)
 
-    # Faint vertical gridlines and x labels 0-10 on the ticks
-    for n in range(LINE_X_MAX + 1):
-        px = line_x_to_px(n)
-        if n > 0:
-            pygame.draw.line(screen, GRID_COLOR, (px, GRAPH_TOP), (px, GRAPH_BOTTOM - 1), 1)
-        label = font.render(str(n), True, LINE_COLOR)
-        screen.blit(label, label.get_rect(midtop=(px, GRAPH_BOTTOM + 8)))
-
-    def curve_points(name):
-        f = G35_FUNCTIONS[name]
-        cap = y_max * 1.1  # values above the top are flattened just off-screen, then clipped
-        return [
-            (line_x_to_px(t), value_to_y(min(f(t), cap)))
-            for t in (i * LINE_X_MAX / LINE_SAMPLES for i in range(LINE_SAMPLES + 1))
-        ]
-
-    previous_clip = screen.get_clip()
-    screen.set_clip(pygame.Rect(GRAPH_LEFT, GRAPH_TOP, GRAPH_RIGHT - GRAPH_LEFT, GRAPH_BOTTOM - GRAPH_TOP))
+    curves = []
     if preview_function and preview_function not in plotted:
-        pygame.draw.lines(screen, fade_color(FUNCTION_COLORS[preview_function], PREVIEW_STRENGTH), False, curve_points(preview_function), 2)
-    for name in plotted:
-        pygame.draw.lines(screen, FUNCTION_COLORS[name], False, curve_points(name), LINE_WIDTH)
-    screen.set_clip(previous_clip)
+        curves.append((preview_function, fade_color(FUNCTION_COLORS[preview_function], PREVIEW_STRENGTH), 2))
+    curves += [(name, FUNCTION_COLORS[name], LINE_WIDTH) for name in plotted]
+    draw_g35_curves(screen, curves, y_max, value_to_y)
 
     # Coordinate points with "(x, y)" labels; labels that would overlap get moved up
     point_font = pygame.font.Font(None, 20)
@@ -267,3 +281,181 @@ def draw_g35_stack_labels(screen, stack_nav_buttons):
         for i, line in enumerate(lines):
             surface = font.render(line, True, LINE_COLOR)
             screen.blit(surface, surface.get_rect(midtop=(btn.rect.centerx, round(top + i * line_height))))
+
+# ----- FINAL 3-5 SCREEN: QUESTIONS -----
+
+# First point where each pair crosses after x = 0 (pairs can cross more than once; only the first is asked)
+FIRST_MEETINGS = {
+    frozenset(("linear", "quadratic")): (2, 4),
+    frozenset(("linear", "exponential")): (1, 2),
+    frozenset(("quadratic", "exponential")): (2, 4),
+}
+# For x > 5 exponential grows fastest, then quadratic, then linear
+GROWTH_RANK = {"linear": 1, "quadratic": 2, "exponential": 3}
+
+def line_name(name):
+    return f"the {name} line"
+
+def answer_line_name(name):
+    return f"{name.capitalize()} line"
+
+def pick_wrong_answers(correct, candidates, count=3):
+    """Pick `count` distinct candidates that aren't the correct answer."""
+    wrong = []
+    for candidate in candidates:
+        if candidate != correct and candidate not in wrong:
+            wrong.append(candidate)
+    random.shuffle(wrong)
+    return wrong[:count]
+
+# Each question takes the two functions on the graph and returns
+# (question text, correct answer, wrong answers, y value the graph must fit to show the answer)
+def question_first_meeting(a, b):
+    x, y = FIRST_MEETINGS[frozenset((a, b))]
+    candidates = [f"({n}, {G35_FUNCTIONS[f](n)})" for f in (a, b) for n in range(1, 6)]
+    correct = f"({x}, {y})"
+    return f"Where do {line_name(a)} and {line_name(b)} first meet after x = 0?", correct, pick_wrong_answers(correct, candidates), 16
+
+def question_higher_at(a, b):
+    fa, fb = G35_FUNCTIONS[a], G35_FUNCTIONS[b]
+    k = random.choice([n for n in range(1, 11) if fa(n) != fb(n)])
+    higher, lower = (a, b) if fa(k) > fb(k) else (b, a)
+    return f"Which line is higher at x = {k}?", answer_line_name(higher), [answer_line_name(lower), "They are equal"], max(fa(k), fb(k))
+
+def question_y_at(a, b):
+    name = random.choice((a, b))
+    f = G35_FUNCTIONS[name]
+    k = random.randint(1, 6)
+    correct = f(k)
+    candidates = [G35_FUNCTIONS[other](k) for other in G35_FUNCTIONS if other != name]
+    candidates += [f(k - 1), f(k + 1), correct + 1, correct + 2, correct * 2]
+    wrong = pick_wrong_answers(correct, [c for c in candidates if c > 0])
+    return f"What is y on {line_name(name)} at x = {k}?", str(correct), [str(w) for w in wrong], correct
+
+def question_grows_faster(a, b):
+    faster, slower = sorted((a, b), key=GROWTH_RANK.get, reverse=True)
+    view = max(G35_FUNCTIONS[a](10), G35_FUNCTIONS[b](10))
+    return "Which line grows faster after x = 5?", answer_line_name(faster), [answer_line_name(slower), "They grow the same"], view
+
+def question_reach_y(a, b):
+    name = random.choice((a, b))
+    k = random.randint(1, 6 if name == "exponential" else 10)
+    y = G35_FUNCTIONS[name](k)
+    correct = f"x = {k}"
+    candidates = [f"x = {n}" for n in range(max(1, k - 3), min(10, k + 3) + 1)]
+    return f"At what x does {line_name(name)} reach y = {y}?", correct, pick_wrong_answers(correct, candidates), y
+
+G35_QUESTION_BANK = [question_first_meeting, question_higher_at, question_y_at, question_grows_faster, question_reach_y]
+
+def generate_g35_question(previous=None):
+    """Pick 2 random functions and a question type (not the same type as last time)."""
+    a, b = random.sample(list(G35_FUNCTIONS), 2)
+    types = [i for i in range(len(G35_QUESTION_BANK)) if previous is None or i != previous["type"]]
+    question_type = random.choice(types)
+    text, correct, wrong, view_value = G35_QUESTION_BANK[question_type](a, b)
+
+    answers = [correct] + wrong
+    random.shuffle(answers)
+    answers += [""] * (4 - len(answers))  # fewer than 4 answers -> blank, unclickable rectangles
+    return {
+        "type": question_type,
+        "functions": (a, b),
+        "text": text,
+        "answers": answers,
+        "correct": answers.index(correct),
+        "view_value": view_value,
+        "selected": None,
+    }
+
+def set_answer_button_color(btn, color):
+    # Answered buttons are disabled, so their color comes from the disabled background
+    btn.colours["disabled_bg"] = pygame.Color(color)
+    btn.rebuild()
+
+def start_g35_question(answer_buttons, previous=None):
+    """Generate a new question and reset the answer buttons for it."""
+    quiz = generate_g35_question(previous)
+    for answer, btn in zip(quiz["answers"], answer_buttons.values()):
+        set_answer_button_color(btn, BACKGROUND)
+        btn.enable() if answer else btn.disable()
+    return quiz
+
+def answer_g35_question(answer_buttons, quiz, index):
+    """Lock in an answer: correct button green, chosen wrong button red, all buttons locked."""
+    if quiz["selected"] is not None or not quiz["answers"][index]:
+        return False
+    quiz["selected"] = index
+    for i, btn in enumerate(answer_buttons.values()):
+        color = CORRECT_COLOR if i == quiz["correct"] else INCORRECT_COLOR if i == index else BACKGROUND
+        set_answer_button_color(btn, color)
+        btn.disable()
+    return True
+
+def wrap_text(text, font, width):
+    # Keep "x = 5" style expressions together so they never break across lines
+    words = []
+    for word in text.split():
+        if words and (word == "=" or words[-1].endswith("=")):
+            words[-1] += " " + word
+        else:
+            words.append(word)
+
+    lines, line = [], ""
+    for word in words:
+        candidate = f"{line} {word}".strip()
+        if font.size(candidate)[0] <= width or not line:
+            line = candidate
+        else:
+            lines.append(line)
+            line = word
+    return lines + [line] if line else lines
+
+def draw_g35_quiz_graph(screen, quiz):
+    """Draw the question's two functions as full lines, with a legend, and no points that give the answer away."""
+    y_max, step = get_y_axis_for_value(quiz["view_value"])
+    value_to_y = draw_g35_line_axes(screen, y_max, step, QUIZ_GRAPH_AREA)
+    draw_g35_curves(screen, [(name, FUNCTION_COLORS[name], LINE_WIDTH) for name in quiz["functions"]], y_max, value_to_y, QUIZ_GRAPH_AREA)
+
+    # Legend in the right column so the questions can use function names instead of colors
+    font = pygame.font.Font(None, 24)
+    for i, name in enumerate(quiz["functions"]):
+        y = 70 + i * 28
+        pygame.draw.line(screen, FUNCTION_COLORS[name], (548, y), (578, y), LINE_WIDTH)
+        label = font.render(name, True, FUNCTION_COLORS[name])
+        screen.blit(label, label.get_rect(midleft=(586, y)))
+
+def draw_g35_quiz_text(screen, quiz, answer_buttons, new_question_button):
+    """Question text, answer labels and the feedback message above New Question.
+
+    Must be called after manager.draw_ui so the text sits on top of the buttons.
+    """
+    font = pygame.font.Font(None, 26)
+    line_height = font.get_linesize()
+
+    # Question on the left of the bottom box
+    lines = ["Question:"] + wrap_text(quiz["text"], font, 275)
+    for i, line in enumerate(lines):
+        screen.blit(font.render(line, True, LINE_COLOR), (118, 448 + i * line_height))
+
+    # Answer labels; colored (answered) buttons get dark text
+    answer_font = pygame.font.Font(None, 24)
+    for i, (answer, btn) in enumerate(zip(quiz["answers"], answer_buttons.values())):
+        if not answer:
+            continue
+        colored = quiz["selected"] is not None and i in (quiz["correct"], quiz["selected"])
+        color = BACKGROUND if colored else LINE_COLOR
+        answer_lines = wrap_text(answer, answer_font, btn.rect.width - 12)
+        top = btn.rect.centery - answer_font.get_linesize() * len(answer_lines) / 2
+        for j, line in enumerate(answer_lines):
+            surface = answer_font.render(line, True, color)
+            screen.blit(surface, surface.get_rect(midtop=(btn.rect.centerx, round(top + j * answer_font.get_linesize()))))
+
+    # Feedback above the New Question button
+    if quiz["selected"] is not None:
+        correct = quiz["selected"] == quiz["correct"]
+        feedback = ("Correct,", "good job!") if correct else ("Incorrect,", "try again", "next time")
+        color = CORRECT_COLOR if correct else INCORRECT_COLOR
+        bottom = new_question_button.rect.top - 10
+        for i, line in enumerate(reversed(feedback)):
+            surface = font.render(line, True, color)
+            screen.blit(surface, surface.get_rect(midbottom=(new_question_button.rect.centerx, bottom - i * line_height)))

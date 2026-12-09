@@ -210,6 +210,32 @@ def create_stack_nav_buttons(manager):
         )
     }
 
+def create_g35_answer_buttons(manager):
+    # 2x2 answer grid on the right of the bottom box; text drawn by draw_g35_quiz_text
+    width, height, gap = 135, 75, 6
+    left, top = 410, 452
+    buttons = {}
+    for i in range(4):
+        row, col = divmod(i, 2)
+        buttons[f"answer{i + 1}"] = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((left + col * (width + gap), top + row * (height + gap)), (width, height)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    return buttons
+
+def create_new_question_button(manager):
+    # Right of the final 3-5 graph; feedback message is drawn above it
+    return {
+        "new_question": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((555, 240), (120, 75)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    }
+
 def create_plot_control_buttons(manager):
     # Same spot as the stack buttons on the first 3-5 screen; labels drawn by draw_g35_stack_labels
     return {
