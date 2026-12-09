@@ -4,6 +4,7 @@ from visual import BACKGROUND, LINE_COLOR
 
 GRID_COLOR = (70, 70, 70)
 BLOCK_COLOR = (255, 0, 0)
+HIGHLIGHT_COLOR = (255, 165, 0)
 
 # Graph area inside the left part of the top box (right side holds the numpad)
 GRAPH_LEFT = 145
@@ -62,8 +63,10 @@ def draw_g35_function_labels(screen, function_selector_buttons):
     superscript_font = pygame.font.Font(None, 24)
     for name, btn in function_selector_buttons.items():
         top_line, bottom_segments = G35_FUNCTION_LABELS[name]
-        top_surface = font.render(top_line, True, LINE_COLOR)
-        bottom_surface = render_math_text(bottom_segments, font, superscript_font, LINE_COLOR)
+        # Selected button has a light background, so its text is drawn dark
+        color = BACKGROUND if btn.is_selected else LINE_COLOR
+        top_surface = font.render(top_line, True, color)
+        bottom_surface = render_math_text(bottom_segments, font, superscript_font, color)
         screen.blit(top_surface, top_surface.get_rect(midbottom=(btn.rect.centerx, btn.rect.centery - 2)))
         screen.blit(bottom_surface, bottom_surface.get_rect(midtop=(btn.rect.centerx, btn.rect.centery - 6)))
 
@@ -76,10 +79,10 @@ def draw_g35_numpad_labels(screen, numpad_buttons):
         text_surface = font.render(name, True, color)
         screen.blit(text_surface, text_surface.get_rect(center=btn.rect.center))
 
-def select_g35_numpad_button(numpad_buttons, x):
-    # Highlight only the last pressed x so the current input stays visible
-    for name, btn in numpad_buttons.items():
-        btn.select() if name == str(x) else btn.unselect()
+def select_g35_button(buttons, selected_name):
+    # Highlight only the chosen button in a group so the current choice stays visible
+    for name, btn in buttons.items():
+        btn.select() if name == str(selected_name) else btn.unselect()
 
 def get_y_axis(function_name, x):
     """Return (y_max, step) so f(x) fills roughly 70-80% of the graph height."""
@@ -91,8 +94,11 @@ def get_y_axis(function_name, x):
             break
     return math.ceil(target / step) * step, step
 
-def draw_g35_graph(screen, function_name, x):
-    """Draw axes, gridlines, labels and the block stacks for 1..x."""
+def draw_g35_graph(screen, function_name, x, highlight=None):
+    """Draw axes, gridlines, labels and the block stacks for 1..x.
+
+    The stack at `highlight` is drawn orange with its y value above it.
+    """
     font = pygame.font.Font(None, 15)
     y_max, step = get_y_axis(function_name, x)
     graph_height = GRAPH_BOTTOM - GRAPH_TOP
@@ -132,6 +138,7 @@ def draw_g35_graph(screen, function_name, x):
     for n in range(1, x + 1):
         center_x = GRAPH_LEFT + n * COLUMN_SPACING - COLUMN_SPACING // 2
         value = G35_FUNCTIONS[function_name](n)
+        color = HIGHLIGHT_COLOR if n == highlight else BLOCK_COLOR
         block_bottom = 0
         while block_bottom < value:
             block_top = min(block_bottom + unit, value)
@@ -140,8 +147,12 @@ def draw_g35_graph(screen, function_name, x):
             # Bigger gap at gridlines so each section between labels is easy to count
             gap = SECTION_GAP if block_bottom % step == 0 else BLOCK_GAP
             block = pygame.Rect(center_x - COLUMN_WIDTH // 2, top_px, COLUMN_WIDTH, max(1, bottom_px - top_px - gap))
-            pygame.draw.rect(screen, BLOCK_COLOR, block)
+            pygame.draw.rect(screen, color, block)
             block_bottom = block_top
+
+        if n == highlight:
+            value_label = pygame.font.Font(None, 20).render(str(value), True, HIGHLIGHT_COLOR)
+            screen.blit(value_label, value_label.get_rect(midbottom=(center_x, round(value_to_y(value)) - 4)))
 
 def draw_g35_io_labels(screen, numpad_buttons, function_name, x):
     """Draw 'output y = f(x)' above the numpad and 'input x =' to its left."""
