@@ -139,6 +139,29 @@ def create_grade_template_buttons(manager):
         )
     }
 
+def create_function_selector_buttons(manager):
+    # Text is left empty: UIButton can't render two lines, so the labels are drawn by draw_g35_function_labels
+    return {
+        "linear": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((122, 485), (170, 90)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "quadratic": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((315, 485), (170, 90)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "exponential": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((508, 485), (170, 90)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    }
+
 def create_sim_control_buttons(manager):
     return {
         "reset": pygame_gui.elements.UIButton(

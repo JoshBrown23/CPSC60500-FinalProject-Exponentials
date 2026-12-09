@@ -6,7 +6,8 @@ import threading
 import random
 
 from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, read_k2_question, get_k2_question_answers
-from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
+from g35 import draw_g35_function_labels
+from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 
 def main():
     pygame.init()
@@ -22,6 +23,7 @@ def main():
     current_block = 0
     question_number = 0
     k = 1
+    g35_function = "linear"
 
     box = pygame.Rect(0, 0, 3, 3)
 
@@ -47,6 +49,7 @@ def main():
     sim_control_buttons = create_sim_control_buttons(manager)
     k_selector_buttons = create_k_selector_buttons(manager)
     question_answer_buttons = create_question_answer_buttons(manager)
+    function_selector_buttons = create_function_selector_buttons(manager)
 
     # HIDE NON-MENU BUTTONS ON START-UP
     for btn in grade_template_buttons.values():
@@ -59,6 +62,9 @@ def main():
         btn.hide()
 
     for btn in question_answer_buttons.values():
+        btn.hide()
+
+    for btn in function_selector_buttons.values():
         btn.hide()
 
     # HIDE/SHOW BUTTONS DEPENDING ON CURRENT STATE/SUBSTATE
@@ -77,6 +83,9 @@ def main():
             btn.hide()
 
         for btn in question_answer_buttons.values():
+            btn.hide()
+
+        for btn in function_selector_buttons.values():
             btn.hide()
 
         # IF MOVING TO MAIN-MENU:
@@ -119,6 +128,9 @@ def main():
         # IF MOVING TO 3-5:
         elif state == 2:
             for btn in grade_template_buttons.values():
+                btn.show()
+
+            for btn in function_selector_buttons.values():
                 btn.show()
 
         # IF MOVING TO 6-8:
@@ -280,6 +292,13 @@ def main():
                     )
                     k = 9
                 
+                # ----- 3-5 FUNCTION SELECTOR BUTTONS -----
+                elif event.ui_element in function_selector_buttons.values():
+                    for name, btn in function_selector_buttons.items():
+                        if event.ui_element == btn:
+                            g35_function = name
+                    print(f"Function = {g35_function}")
+
                 # ----- QUESTION/ANSWER BUTTONS -----
                 elif event.ui_element == question_answer_buttons["answer1"]:
                     print("Answer 1 selected!")
@@ -360,6 +379,7 @@ def main():
         elif application_state == 2:
             draw_grade_template(screen, title_font)
             manager.draw_ui(screen)
+            draw_g35_function_labels(screen, function_selector_buttons)
         # --------------------
 
 
