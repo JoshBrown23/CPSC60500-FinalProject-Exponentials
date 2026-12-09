@@ -37,6 +37,8 @@ G35_FUNCTION_LABELS = {
 G35_STACK_LABELS = {
     "previous": ("Previous", "Stack"),
     "next": ("Next", "Stack"),
+    "plot": ("Plot", "Function"),
+    "clear": ("Clear", "Function", "Plot"),
 }
 
 def render_math_text(segments, font, superscript_font, color):
@@ -171,10 +173,12 @@ def draw_g35_io_labels(screen, numpad_buttons, function_name, x):
 
 def draw_g35_stack_labels(screen, stack_nav_buttons):
     # Must be called after manager.draw_ui so the text sits on top of the buttons
+    # Labels can have any number of lines; the block of lines is centered on the button
     font = pygame.font.Font(None, 26)
+    line_height = font.get_linesize()
     for name, btn in stack_nav_buttons.items():
-        top_line, bottom_line = G35_STACK_LABELS[name]
-        top_surface = font.render(top_line, True, LINE_COLOR)
-        bottom_surface = font.render(bottom_line, True, LINE_COLOR)
-        screen.blit(top_surface, top_surface.get_rect(midbottom=(btn.rect.centerx, btn.rect.centery - 2)))
-        screen.blit(bottom_surface, bottom_surface.get_rect(midtop=(btn.rect.centerx, btn.rect.centery + 2)))
+        lines = G35_STACK_LABELS[name]
+        top = btn.rect.centery - line_height * len(lines) / 2
+        for i, line in enumerate(lines):
+            surface = font.render(line, True, LINE_COLOR)
+            screen.blit(surface, surface.get_rect(midtop=(btn.rect.centerx, round(top + i * line_height))))

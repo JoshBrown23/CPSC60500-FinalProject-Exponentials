@@ -7,7 +7,7 @@ import random
 
 from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, read_k2_question, get_k2_question_answers
 from g35 import draw_g35_graph, draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_button
-from visual import FUNCTION_COLORS, draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
+from visual import FUNCTION_COLORS, draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, create_plot_control_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 
 def main():
     pygame.init()
@@ -58,6 +58,7 @@ def main():
     stack_nav_buttons = create_stack_nav_buttons(manager)
     plot_function_buttons = create_function_selector_buttons(manager, color_coded=True)
     plot_numpad_buttons = create_g35_numpad_buttons(manager)
+    plot_control_buttons = create_plot_control_buttons(manager)
     select_g35_button(function_selector_buttons, g35_function)
     select_g35_button(plot_function_buttons, g35_plot_function)
 
@@ -87,6 +88,9 @@ def main():
         btn.hide()
 
     for btn in plot_numpad_buttons.values():
+        btn.hide()
+
+    for btn in plot_control_buttons.values():
         btn.hide()
 
     # HIDE/SHOW BUTTONS DEPENDING ON CURRENT STATE/SUBSTATE
@@ -120,6 +124,9 @@ def main():
             btn.hide()
 
         for btn in plot_numpad_buttons.values():
+            btn.hide()
+
+        for btn in plot_control_buttons.values():
             btn.hide()
 
         # IF MOVING TO MAIN-MENU:
@@ -182,6 +189,9 @@ def main():
                     btn.show()
 
                 for btn in plot_numpad_buttons.values():
+                    btn.show()
+
+                for btn in plot_control_buttons.values():
                     btn.show()
 
                 grade_template_buttons["next"].hide()
@@ -372,6 +382,13 @@ def main():
                             print(f"Plot input x = {name}")
                     select_g35_button(plot_numpad_buttons, g35_plot_x)
 
+                # ----- 3-5 PLOT CONTROL BUTTONS (SECOND SCREEN) -----
+                elif event.ui_element == plot_control_buttons["plot"]:
+                    print("Plot Function")
+
+                elif event.ui_element == plot_control_buttons["clear"]:
+                    print("Clear Function Plot")
+
                 # ----- 3-5 NUMPAD BUTTONS -----
                 elif event.ui_element in g35_numpad_buttons.values():
                     for name, btn in g35_numpad_buttons.items():
@@ -485,6 +502,7 @@ def main():
                 manager.draw_ui(screen)
                 draw_g35_function_labels(screen, plot_function_buttons, FUNCTION_COLORS)
                 draw_g35_numpad_labels(screen, plot_numpad_buttons)
+                draw_g35_stack_labels(screen, plot_control_buttons)
                 draw_g35_io_labels(screen, plot_numpad_buttons, g35_plot_function, g35_plot_x)
         # --------------------
 

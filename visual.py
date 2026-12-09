@@ -210,6 +210,23 @@ def create_stack_nav_buttons(manager):
         )
     }
 
+def create_plot_control_buttons(manager):
+    # Same spot as the stack buttons on the first 3-5 screen; labels drawn by draw_g35_stack_labels
+    return {
+        "plot": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((455, 320), (110, 75)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "clear": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((575, 320), (110, 75)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    }
+
 def create_sim_control_buttons(manager):
     return {
         "reset": pygame_gui.elements.UIButton(
