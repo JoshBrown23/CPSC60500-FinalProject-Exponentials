@@ -9,6 +9,7 @@ from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, res
 from g35 import start_g35_question, answer_g35_question, draw_g35_quiz_graph, draw_g35_quiz_text
 from g35 import draw_g35_graph, draw_g35_line_graph, draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_button
 from visual import FUNCTION_COLORS, draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, create_plot_control_buttons, create_g35_answer_buttons, create_new_question_button, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
+from grades_6_8 import start_grades_68, handle_grades_68_event, draw_grades_68
 
 def main():
     pygame.init()
@@ -230,6 +231,7 @@ def main():
         elif state == 3:
             for btn in grade_template_buttons.values():
                 btn.show()
+                pass
 
 
     while running:
@@ -244,6 +246,18 @@ def main():
                 running = False
                 pygame.quit()
                 sys.exit()
+
+            # GRADES 6-8 EVENT HANDLING (after QUIT so the window can still be closed from 6-8)
+            if application_state == 3:
+
+                result = handle_grades_68_event(event)
+
+                if result == "home":
+                    application_state = 0
+                    application_substate = 0
+                    enter_state(application_state, application_substate)
+
+                continue
 
             if event.type == pygame_gui.UI_BUTTON_PRESSED:
                 # ----- MAIN MENU BUTTONS -----
@@ -260,6 +274,8 @@ def main():
                 elif event.ui_element == main_menu_buttons["g68"]:
                     print("Grades 6-8 Selected!")
                     application_state = 3
+                    application_substate = 0
+                    start_grades_68()
                     enter_state(application_state, application_substate)
                 elif event.ui_element == main_menu_buttons["exit"]:
                     print("Exiting...")
@@ -570,8 +586,7 @@ def main():
 
         # ----- 6-8 CODE START -----
         elif application_state == 3:
-            draw_grade_template(screen, title_font)
-            manager.draw_ui(screen)
+            draw_grades_68(screen)
         # --------------------------
 
         pygame_widgets.update(events)
