@@ -18,7 +18,9 @@ MAIN_MENU_THEME = {
             "active_text": "#ffffff",
             "disabled_text": "#000000",
             "disabled_border": "#ffffff",
-            
+            "selected_bg": "#e6e6e6",
+            "selected_border": "#ffffff",
+            "selected_text": "#141414",
         },
         "misc": {
             "shape": "rounded_rectangle",
@@ -26,7 +28,7 @@ MAIN_MENU_THEME = {
             "border_width": "2",
         },
         "font": {
-            "name": "fira_code",
+            "name": "noto_sans",
             "size": 26,
         },
     }
@@ -156,6 +158,38 @@ def create_function_selector_buttons(manager):
         ),
         "exponential": pygame_gui.elements.UIButton(
             relative_rect=pygame.Rect((508, 485), (170, 90)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    }
+
+def create_g35_numpad_buttons(manager):
+    # 3x3 grid for 1-9 with 10 centered underneath; text drawn by draw_g35_numpad_labels
+    size, gap = 48, 4
+    left, top = 530, 80
+    buttons = {}
+    for n in range(1, 11):
+        row, col = (3, 1) if n == 10 else divmod(n - 1, 3)
+        buttons[str(n)] = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((left + col * (size + gap), top + row * (size + gap)), (size, size)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        )
+    return buttons
+
+def create_stack_nav_buttons(manager):
+    # Text left empty: two-line labels are drawn by draw_g35_stack_labels
+    return {
+        "previous": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((455, 320), (110, 75)),
+            text="",
+            manager=manager,
+            anchors={"left": "left", "top": "top"}
+        ),
+        "next": pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((575, 320), (110, 75)),
             text="",
             manager=manager,
             anchors={"left": "left", "top": "top"}

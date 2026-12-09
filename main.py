@@ -6,8 +6,8 @@ import threading
 import random
 
 from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, read_k2_question, get_k2_question_answers
-from g35 import draw_g35_function_labels
-from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
+from g35 import draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_numpad_button
+from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 
 def main():
     pygame.init()
@@ -24,6 +24,7 @@ def main():
     question_number = 0
     k = 1
     g35_function = "linear"
+    g35_x = None # None until a numpad button is pressed
 
     box = pygame.Rect(0, 0, 3, 3)
 
@@ -50,6 +51,8 @@ def main():
     k_selector_buttons = create_k_selector_buttons(manager)
     question_answer_buttons = create_question_answer_buttons(manager)
     function_selector_buttons = create_function_selector_buttons(manager)
+    g35_numpad_buttons = create_g35_numpad_buttons(manager)
+    stack_nav_buttons = create_stack_nav_buttons(manager)
 
     # HIDE NON-MENU BUTTONS ON START-UP
     for btn in grade_template_buttons.values():
@@ -65,6 +68,12 @@ def main():
         btn.hide()
 
     for btn in function_selector_buttons.values():
+        btn.hide()
+
+    for btn in g35_numpad_buttons.values():
+        btn.hide()
+
+    for btn in stack_nav_buttons.values():
         btn.hide()
 
     # HIDE/SHOW BUTTONS DEPENDING ON CURRENT STATE/SUBSTATE
@@ -86,6 +95,12 @@ def main():
             btn.hide()
 
         for btn in function_selector_buttons.values():
+            btn.hide()
+
+        for btn in g35_numpad_buttons.values():
+            btn.hide()
+
+        for btn in stack_nav_buttons.values():
             btn.hide()
 
         # IF MOVING TO MAIN-MENU:
@@ -133,6 +148,12 @@ def main():
             for btn in function_selector_buttons.values():
                 btn.show()
 
+            for btn in g35_numpad_buttons.values():
+                btn.show()
+
+            for btn in stack_nav_buttons.values():
+                btn.show()
+
         # IF MOVING TO 6-8:
         elif state == 3:
             for btn in grade_template_buttons.values():
@@ -168,11 +189,13 @@ def main():
                     application_state = 3
                     enter_state(application_state, application_substate)
                 elif event.ui_element == main_menu_buttons["exit"]:
+                    print("Exiting...")
                     pygame.quit()
                     sys.exit()
                 
                 # ----- NAVIGATION BUTTONS -----
                 elif event.ui_element == grade_template_buttons["home"]:
+                    print("Main Menu")
                     application_state = 0
                     application_substate = 0
                     enter_state(application_state, application_substate)
@@ -299,6 +322,21 @@ def main():
                             g35_function = name
                     print(f"Function = {g35_function}")
 
+                # ----- 3-5 NUMPAD BUTTONS -----
+                elif event.ui_element in g35_numpad_buttons.values():
+                    for name, btn in g35_numpad_buttons.items():
+                        if event.ui_element == btn:
+                            g35_x = int(name)
+                            print(f"Input x = {name}")
+                    select_g35_numpad_button(g35_numpad_buttons, g35_x)
+
+                # ----- 3-5 STACK NAVIGATION BUTTONS -----
+                elif event.ui_element == stack_nav_buttons["previous"]:
+                    print("Previous Stack")
+
+                elif event.ui_element == stack_nav_buttons["next"]:
+                    print("Next Stack")
+
                 # ----- QUESTION/ANSWER BUTTONS -----
                 elif event.ui_element == question_answer_buttons["answer1"]:
                     print("Answer 1 selected!")
@@ -380,6 +418,9 @@ def main():
             draw_grade_template(screen, title_font)
             manager.draw_ui(screen)
             draw_g35_function_labels(screen, function_selector_buttons)
+            draw_g35_numpad_labels(screen, g35_numpad_buttons)
+            draw_g35_stack_labels(screen, stack_nav_buttons)
+            draw_g35_io_labels(screen, g35_numpad_buttons, g35_function, g35_x)
         # --------------------
 
 
