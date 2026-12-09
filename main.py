@@ -6,7 +6,7 @@ import threading
 import random
 
 from k2 import update_k2_initial_sim, update_k2_linear_sim, draw_k2_display, reset_k2_sim, display_k2_question, read_k2_question, get_k2_question_answers
-from g35 import draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_numpad_button
+from g35 import draw_g35_graph, draw_g35_function_labels, draw_g35_numpad_labels, draw_g35_stack_labels, draw_g35_io_labels, select_g35_numpad_button
 from visual import draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 
 def main():
@@ -416,6 +416,7 @@ def main():
         # ----- 3-5 CODE -----
         elif application_state == 2:
             draw_grade_template(screen, title_font)
+            draw_g35_graph(screen, g35_function, g35_x)
             manager.draw_ui(screen)
             draw_g35_function_labels(screen, function_selector_buttons)
             draw_g35_numpad_labels(screen, g35_numpad_buttons)

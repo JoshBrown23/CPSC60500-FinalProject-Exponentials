@@ -1,5 +1,24 @@
+import math
 import pygame
 from visual import BACKGROUND, LINE_COLOR
+
+GRID_COLOR = (70, 70, 70)
+BLOCK_COLOR = (255, 0, 0)
+
+# Graph area inside the left part of the top box (right side holds the numpad)
+GRAPH_LEFT = 145
+GRAPH_RIGHT = 415
+GRAPH_TOP = 50
+GRAPH_BOTTOM = 395
+COLUMN_SPACING = 26
+COLUMN_WIDTH = 18
+BLOCK_GAP = 1    # gap between blocks inside a gridline section
+SECTION_GAP = 3  # larger gap where a block meets a gridline
+MIN_BLOCK_PX = 4 # blocks smaller than this get merged so they stay countable (0 disables)
+
+Y_HEADROOM = 1.25
+Y_STEPS = [1, 5, 10, 50, 100]
+MAX_GRIDLINES = 20
 
 G35_FUNCTIONS = {
     "linear": lambda x: 2 * x,
@@ -61,6 +80,68 @@ def select_g35_numpad_button(numpad_buttons, x):
     # Highlight only the last pressed x so the current input stays visible
     for name, btn in numpad_buttons.items():
         btn.select() if name == str(x) else btn.unselect()
+
+def get_y_axis(function_name, x):
+    """Return (y_max, step) so f(x) fills roughly 70-80% of the graph height."""
+    if x is None:
+        return 5, 1
+    target = Y_HEADROOM * G35_FUNCTIONS[function_name](x)
+    for step in Y_STEPS:
+        if math.ceil(target / step) <= MAX_GRIDLINES:
+            break
+    return math.ceil(target / step) * step, step
+
+def draw_g35_graph(screen, function_name, x):
+    """Draw axes, gridlines, labels and the block stacks for 1..x."""
+    font = pygame.font.Font(None, 15)
+    y_max, step = get_y_axis(function_name, x)
+    graph_height = GRAPH_BOTTOM - GRAPH_TOP
+
+    def value_to_y(value):
+        return GRAPH_BOTTOM - value / y_max * graph_height
+
+    # Gridlines and y labels at every step
+    for value in range(0, y_max + 1, step):
+        y = value_to_y(value)
+        if value > 0:
+            pygame.draw.line(screen, GRID_COLOR, (GRAPH_LEFT, y), (GRAPH_RIGHT, y), 1)
+        label = font.render(str(value), True, LINE_COLOR)
+        screen.blit(label, label.get_rect(midright=(GRAPH_LEFT - 6, y)))
+
+    # Floor and wall
+    pygame.draw.rect(screen, LINE_COLOR, pygame.Rect(GRAPH_LEFT, GRAPH_BOTTOM, GRAPH_RIGHT - GRAPH_LEFT, 4))
+    pygame.draw.rect(screen, LINE_COLOR, pygame.Rect(GRAPH_LEFT - 4, GRAPH_TOP, 4, graph_height + 4))
+
+    # x labels 1-10 under each column
+    for n in range(1, 11):
+        center_x = GRAPH_LEFT + n * COLUMN_SPACING - COLUMN_SPACING // 2
+        label = font.render(str(n), True, LINE_COLOR)
+        screen.blit(label, label.get_rect(midtop=(center_x, GRAPH_BOTTOM + 8)))
+
+    if x is None:
+        return
+
+    # Steps of 1, 5 and 10 -> each block is 1; steps of 50 -> 5; steps of 100 -> 10
+    unit = max(1, step // 10)
+    # If blocks would be too thin to see, use the next block size that divides the step evenly
+    px_per_value = graph_height / y_max
+    for candidate in range(unit, step + 1):
+        if step % candidate == 0 and candidate * px_per_value >= MIN_BLOCK_PX:
+            unit = candidate
+            break
+    for n in range(1, x + 1):
+        center_x = GRAPH_LEFT + n * COLUMN_SPACING - COLUMN_SPACING // 2
+        value = G35_FUNCTIONS[function_name](n)
+        block_bottom = 0
+        while block_bottom < value:
+            block_top = min(block_bottom + unit, value)
+            top_px = round(value_to_y(block_top))
+            bottom_px = round(value_to_y(block_bottom))
+            # Bigger gap at gridlines so each section between labels is easy to count
+            gap = SECTION_GAP if block_bottom % step == 0 else BLOCK_GAP
+            block = pygame.Rect(center_x - COLUMN_WIDTH // 2, top_px, COLUMN_WIDTH, max(1, bottom_px - top_px - gap))
+            pygame.draw.rect(screen, BLOCK_COLOR, block)
+            block_bottom = block_top
 
 def draw_g35_io_labels(screen, numpad_buttons, function_name, x):
     """Draw 'output y = f(x)' above the numpad and 'input x =' to its left."""
