@@ -22,6 +22,7 @@ FINAL_SCREEN = 2
 
 class Grades68:
 
+    # Set up the 6-8 simulation state, fonts, and clickable button/input rectangles
     def __init__(self):
 
         pygame.font.init()
@@ -64,10 +65,12 @@ class Grades68:
         }
 
     # math models
+    # Exponential growth model: population grows without any limit
     def unrestricted_growth(self, p0, t):
         population = p0 * math.exp(UNRESTRICTED_RATE * t)
         return population
 
+    # Logistic growth model: population levels off at the carrying capacity
     def restricted_growth(self, p0, t, capacity):
         population = capacity / (
             1 + ((capacity - p0) / p0) * math.exp(-GROWTH_RATE * t)
@@ -75,6 +78,7 @@ class Grades68:
         return population
 
     # draw helpers
+    # Draw text at a top-left position
     def draw_text(self, screen, text, x, y, font=None, color=WHITE):
         if font is None:
             font = self.font
@@ -82,6 +86,7 @@ class Grades68:
         text_image = font.render(str(text), True, color)
         screen.blit(text_image, (x, y))
 
+    # Draw text horizontally centered on the screen
     def draw_centered(self, screen, text, y, font=None, color=WHITE):
         if font is None:
             font = self.font
@@ -92,6 +97,7 @@ class Grades68:
         )
         screen.blit(text_image, text_position)
 
+    # Draw a rounded button with centered text
     def draw_button(self, screen, rect, text, color=BLUE, font=None):
         if font is None:
             font = self.font
@@ -102,6 +108,7 @@ class Grades68:
         text_position = text_image.get_rect(center=rect.center)
         screen.blit(text_image, text_position)
 
+    # Draw a text input box, highlighted in blue while it is the active input
     def draw_input(self, screen, rect, text, active=False):
         pygame.draw.rect(screen, BACKGROUND, rect, border_radius=6)
         if active:
@@ -113,6 +120,7 @@ class Grades68:
         self.draw_text(screen, text, rect.x + 10, rect.y + 10)
 
     # main function drawer
+    # Clear the screen and draw whichever screen is currently active
     def draw(self, screen):
         screen.fill(BACKGROUND)
         if self.screen_state == MODEL_SCREEN:
@@ -125,6 +133,7 @@ class Grades68:
             self.draw_final_screen(screen)
 
     # model select
+    # Draw the model selection screen (unrestricted vs restricted growth)
     def draw_model_screen(self, screen):
         self.draw_centered(
             screen,
@@ -193,6 +202,7 @@ class Grades68:
         )
 
     # experiment screen
+    # Draw the experiment screen: inputs, graph, and stored experiments table
     def draw_experiment_screen(self, screen):
         self.draw_centered(
             screen,
@@ -293,6 +303,7 @@ class Grades68:
             GRAY
         )
 
+    # Draw a single experiment's growth curve with labeled axes inside `rect`
     def draw_graph(self, screen, rect, points, growth_type):
         pygame.draw.rect(screen, WHITE, rect)
         if len(points) < 2:
@@ -410,6 +421,7 @@ class Grades68:
         pygame.draw.rect(screen, WHITE, rect, 2)
 
     # experiment table
+    # List all stored experiments with their settings and final population
     def draw_experiment_table(self, screen):
         x = 490
         y = 350
@@ -453,6 +465,7 @@ class Grades68:
             y = y + 22
 
     # comparison graph
+    # Draw both growth models on the same axes so they can be compared
     def draw_comparison_graph(self, screen):
         rect = pygame.Rect(100, 65, 600, 260)
         pygame.draw.rect(screen, WHITE, rect)
@@ -605,6 +618,7 @@ class Grades68:
         )
 
     # final question screen
+    # Draw the comparison graph, the current quiz question, and answer buttons
     def draw_final_screen(self, screen):
         self.draw_centered(
             screen,
@@ -677,6 +691,7 @@ class Grades68:
         )
 
     # question button locations
+    # Return the on-screen rectangles for 2 or 4 answer options
     def get_question_positions(self, count):
         if count == 2:
             positions = [
@@ -696,6 +711,7 @@ class Grades68:
             return []
 
     # creates and stores experiments
+    # Validate inputs, compute the growth curve point by point, and store the run
     def plot_experiment(self):
         try:
             p0 = int(self.initial_population)
@@ -753,6 +769,7 @@ class Grades68:
             print("Please enter valid numerical values.")
 
     # clear current experiment
+    # Reset the input fields and current graph (saved experiments are kept)
     def clear_experiment(self):
         self.initial_population = ""
         self.duration = ""
@@ -763,6 +780,7 @@ class Grades68:
         # previous experiments are saved now
 
     # quiz question answers
+    # Check whether the chosen option index is correct and record the result
     def check_answer(self, answer):
         correct_answers = {
             0: 0,
@@ -777,6 +795,7 @@ class Grades68:
             self.question_answered = False
 
     # next question
+    # Advance to the next quiz question, or finish and return "home" after the last one
     def next_question(self):
         if self.question_answered == False:
             return None
@@ -790,6 +809,7 @@ class Grades68:
         return None
 
     # reset everything
+    # Restore the whole 6-8 module to its initial state
     def reset_all(self):
         self.screen_state = MODEL_SCREEN
         self.growth_type = None
@@ -804,6 +824,7 @@ class Grades68:
         self.question_answered = False
 
  # event handling
+    # Route mouse clicks and key presses based on which screen is showing; returns "home" to exit
     def handle_event(self, event):
 
        # mouse inputs
@@ -918,12 +939,15 @@ class Grades68:
 # main.py functions
 grades68_simulation = Grades68()
 
+# Called by main.py when the user enters the 6-8 module; resets it to a fresh state
 def start_grades_68():
     grades68_simulation.reset_all()
 
+# Forward an event from main.py into the simulation; returns "home" to leave the module
 def handle_grades_68_event(event):
     return grades68_simulation.handle_event(event)
 
+# Forward the draw call from the main loop
 def draw_grades_68(screen):
     grades68_simulation.draw(screen)
 

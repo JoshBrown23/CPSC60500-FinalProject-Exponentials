@@ -7,6 +7,7 @@ questions = [
     "What will happen if you\nchoose a bigger number for k?" # index 2
 ]
 
+# Initialize the text-to-speech engine with a slower speaking rate
 def create_speech_engine():
     engine = pyttsx3.init()
     voices = engine.getProperty('voices')
@@ -15,5 +16,6 @@ def create_speech_engine():
     engine.setProperty('rate', rate - 35)
     return engine
 
+# Return the question text at the given index
 def get_audio_question(question_number):
     return questions[question_number]

@@ -11,6 +11,7 @@ from g35 import draw_g35_graph, draw_g35_line_graph, draw_g35_function_labels, d
 from visual import FUNCTION_COLORS, draw_main_menu, create_main_menu_buttons, draw_grade_template, create_grade_template_buttons, create_sim_control_buttons, create_k_selector_buttons, create_question_answer_buttons, create_function_selector_buttons, create_g35_numpad_buttons, create_stack_nav_buttons, create_plot_control_buttons, create_g35_answer_buttons, create_new_question_button, update_question_answer_text, lock_question_answer_buttons, reset_question_answer_buttons, MAIN_MENU_THEME
 from grades_6_8 import start_grades_68, handle_grades_68_event, draw_grades_68
 
+# Entry point: set up the window and buttons, then run the event/render loop
 def main():
     pygame.init()
 
@@ -108,6 +109,7 @@ def main():
         btn.hide()
 
     # HIDE/SHOW BUTTONS DEPENDING ON CURRENT STATE/SUBSTATE
+    # Hide every button, then show only the ones needed by the new screen
     def enter_state(state, substate):
         # HIDE EVERYTHING FIRST FOR CLEAN SLATE
         for btn in main_menu_buttons.values():

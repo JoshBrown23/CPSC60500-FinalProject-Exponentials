@@ -111,6 +111,7 @@ def get_y_axis_for_value(value):
             break
     return math.ceil(target / step) * step, step
 
+# Compute the y-axis scale for a function evaluated at the given x
 def get_y_axis(function_name, x):
     return get_y_axis_for_value(None if x is None else G35_FUNCTIONS[function_name](x))
 
@@ -180,9 +181,11 @@ def draw_g35_graph(screen, function_name, x, highlight=None):
             value_label = pygame.font.Font(None, 20).render(str(value), True, HIGHLIGHT_COLOR)
             screen.blit(value_label, value_label.get_rect(midbottom=(center_x, round(value_to_y(value)) - 4)))
 
+# Convert an x value (0-10) to a pixel position inside the graph area
 def line_x_to_px(x, area=GRAPH_AREA):
     return area.left + x / LINE_X_MAX * area.width
 
+# Return a dimmed version of the color, used for the preview line and point
 def fade_color(color, strength):
     # Blend toward the background so the color looks faint
     return tuple(round(c * strength + b * (1 - strength)) for c, b in zip(color, BACKGROUND))
@@ -293,9 +296,11 @@ FIRST_MEETINGS = {
 # For x > 5 exponential grows fastest, then quadratic, then linear
 GROWTH_RANK = {"linear": 1, "quadratic": 2, "exponential": 3}
 
+# Phrase for referring to a function inside question text
 def line_name(name):
     return f"the {name} line"
 
+# Phrase for referring to a function as an answer choice
 def answer_line_name(name):
     return f"{name.capitalize()} line"
 
